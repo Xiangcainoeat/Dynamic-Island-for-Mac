@@ -1,0 +1,21 @@
+Atoll (DynamicIsland) - NOTICE
+
+This product includes software derived from the boring.notch project,
+modified and adapted for Atoll (DynamicIsland). The boring.notch project
+is licensed under the GNU General Public License v3.0.
+
+See the LICENSE file for the full GPL v3 text.
+
+Dynamic Island for Mac / 灵动岛 for Mac
+Modified 2026-12-27 by Xiangcainoeat. Distributed as source under GPL v3.
+Based on Atoll Local 1.2.5, a modified version of Atoll by Atoll Contributors.
+Upstream: https://github.com/Atoll-Labs/Atoll/tree/fecd2dcb3d7a2447dd5a02a0ffd4d1783704050e
+
+Changes include the Chinese interface, translation and word lookup, speech,
+themed layouts, the integrated clipboard, weather and calendar panels,
+capture and recording controls, media controls and dismissal behavior.
+The command-line build uses a separate app identity and resources from
+a user-supplied local Atoll installation. See README.md and CREDITS.md.
+
+This is an independent community project. It has no affiliation with Apple
+or Atoll Labs. All trademarks belong to their respective owners.

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>通过 Apple Music 获取用于锁屏壁纸的动态封面。</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>用于控制 Spotify、Apple Music 和备忘录。</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>用于识别已连接的蓝牙音频设备并显示电量。</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>连接系统日历以显示你选择日期的日程。</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>用于在灵动岛显示日历日程。</string>
+	<key>NSCameraUsageDescription</key>
+	<string>用于在镜子模式下显示摄像头画面。</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>用于将截屏保存到桌面。</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>用于保存和读取拖入文件投放区的文件。</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>用于读取下载文件并显示下载状态。</string>
+	<key>NSLocationUsageDescription</key>
+	<string>用于显示当前位置的锁屏天气。</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>用于显示当前位置的锁屏天气。</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>用于在灵动岛中显示提醒事项。</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>用于在灵动岛中显示提醒事项。</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>仅在你选择麦克风或混合音源录屏时，采集麦克风声音。</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>使用系统声音录屏或音乐波形显示时，需要访问 Mac 播放的声音。</string>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>用于你选择的区域、屏幕或窗口截屏与录屏。</string>
+	<key>SUEnableDownloaderService</key>
+	<true/>
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://raw.githubusercontent.com/Ebullioscopic/Atoll/main/Updates/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>q2YQaJ1umGkaIJWMGN9Isj5fx/YlUtxnzHEBqFtfZcg=</string>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict/>
+	</array>
+</dict>
+</plist>
