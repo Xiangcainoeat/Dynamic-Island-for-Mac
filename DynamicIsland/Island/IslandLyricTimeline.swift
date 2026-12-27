@@ -1,4 +1,4 @@
-// Dynamic Island for Mac (Atoll Local 1.2.5), 2026-12-27. GPL-3.0. See NOTICE.
+// Modified for Dynamic Island for Mac, 2026-12-28. See NOTICE.
 import Foundation
 
 /// A player can send artwork or a play-state change without a new position.
@@ -102,25 +102,16 @@ struct LyricLine: Identifiable, Codable {
     func highlightedCount(at time: TimeInterval, end: TimeInterval) -> Int {
         guard time >= timestamp, !text.isEmpty else { return 0 }
         let count = text.count
-        var first = 0
-        var last = count
-        var start = timestamp
-        var finish = end
-        if let cues {
-            for cue in cues {
-                if cue.timestamp > time {
-                    last = cue.character
-                    finish = cue.timestamp
-                    break
-                }
-                first = cue.character
-                start = cue.timestamp
-            }
+        if let cues, let first = cues.first, first.character < count {
+            // Each mark starts the entire following syllable or word. A delayed
+            // first mark, a rest, or a long final note must never cause a sweep.
+            return cues.first { $0.timestamp > time }?.character ?? count
         }
-        guard last > first else { return min(first, count) }
-        guard finish > start && time < finish else { return min(last, count) }
-        let fraction = max(0, (time - start) / (finish - start))
-        return min(count, first + 1 + Int(fraction * Double(last - first)))
+        // Preserve the existing fallback for sources with line times only.
+        let finish = cues?.first?.timestamp ?? end
+        guard finish > timestamp && time < finish else { return count }
+        let fraction = (time - timestamp) / (finish - timestamp)
+        return min(count, 1 + Int(fraction * Double(count)))
     }
 }
 
@@ -142,6 +133,76 @@ enum IslandLyricTimeline {
         let start = line.cues?.last?.timestamp ?? line.timestamp
         if duration.isFinite, duration > start { return duration }
         return start + max(1, min(8, Double(line.text.count) * 0.28))
+    }
+
+    /// The caller supplies a single URL explicitly selected in the open panel.
+    /// The parsed lines are kept in memory. Do not save the file or its location.
+    static func readTimedFile(at url: URL) -> [LyricLine]? {
+        guard url.isFileURL else { return nil }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let limit = 1_048_576
+        guard let info = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+              info.isRegularFile == true, let size = info.fileSize, size > 0, size <= limit,
+              let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let data = try? handle.read(upToCount: limit + 1), data.count <= limit,
+              let source = String(data: data, encoding: .utf8), !source.contains("\0") else { return nil }
+        // Bound single-line work and repeated tags for user-selected text.
+        guard !source.split(whereSeparator: \.isNewline).contains(where: { $0.utf8.count > 16_384 }) else { return nil }
+        let qrc = parsePlainQRC(source)
+        let timed = qrc.isEmpty ? parse(source).filter { line in
+            guard let first = line.cues?.first else { return false }
+            return first.character < line.text.count
+        } : qrc
+        return timed.isEmpty ? nil : timed
+    }
+
+    /// Plain QRC uses [lineStart,duration] followed by text(start,duration).
+    /// All starts are absolute milliseconds. The same onset rule applies to
+    /// LRC A2 below. See https://amll.dev/en/guides/lyric/formats
+    private static func parsePlainQRC(_ source: String) -> [LyricLine] {
+        guard let lineRE = try? NSRegularExpression(pattern: #"^\[(\d{1,10}),\d{1,10}\]"#),
+              let wordRE = try? NSRegularExpression(pattern: #"\((\d{1,10}),\d{1,10}\)"#)
+        else { return [] }
+        var body = source
+        // Some plain-text exports wrap the lines in a multiline XML attribute.
+        // Read just that attribute, without loading external XML resources.
+        if let start = source.range(of: #"LyricContent=""#)?.upperBound,
+           let end = source[start...].firstIndex(of: "\"") {
+            body = String(source[start..<end])
+                .replacingOccurrences(of: "&#10;", with: "\n")
+                .replacingOccurrences(of: "&#13;", with: "\r")
+                .replacingOccurrences(of: "&quot;", with: "\"")
+                .replacingOccurrences(of: "&apos;", with: "'")
+                .replacingOccurrences(of: "&lt;", with: "<")
+                .replacingOccurrences(of: "&gt;", with: ">")
+                .replacingOccurrences(of: "&amp;", with: "&")
+        }
+        var lines: [LyricLine] = []
+        for raw in body.components(separatedBy: .newlines) {
+            let line = raw.trimmingCharacters(in: .whitespaces.union(["\u{feff}"]))
+            let ns = line as NSString
+            guard let header = lineRE.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)),
+                  let ms = Double(ns.substring(with: header.range(at: 1))) else { continue }
+            var cursor = NSMaxRange(header.range)
+            var text = ""
+            var cues: [IslandLyricCue] = []
+            let range = NSRange(location: cursor, length: ns.length - cursor)
+            for token in wordRE.matches(in: line, range: range) {
+                guard let onset = Double(ns.substring(with: token.range(at: 1))),
+                      onset / 1000 >= (cues.last?.timestamp ?? ms / 1000) else { break }
+                let word = ns.substring(with: NSRange(location: cursor, length: token.range.location - cursor))
+                if !word.isEmpty {
+                    cues.append(IslandLyricCue(character: text.count, timestamp: onset / 1000))
+                    text += word
+                }
+                cursor = NSMaxRange(token.range)
+            }
+            guard cursor == ns.length, !cues.isEmpty, !text.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
+            lines.append(LyricLine(timestamp: ms / 1000, text: text, cues: cues))
+        }
+        return lines.sorted { $0.timestamp < $1.timestamp }
     }
 
     /// Parse already available timestamped text. Enhanced LRC uses absolute
@@ -168,7 +229,7 @@ enum IslandLyricTimeline {
         for line in source.components(separatedBy: .newlines) {
             let raw = line as NSString
             let matches = lineRE.matches(in: line, range: NSRange(location: 0, length: raw.length))
-            guard let first = matches.first, let last = matches.last else { continue }
+            guard let first = matches.first, let last = matches.last, matches.count <= 128 else { continue }
             let body = raw.substring(from: NSMaxRange(last.range)).trimmingCharacters(in: .whitespaces)
             let input = body as NSString
             let markers = cueRE.matches(in: body, range: NSRange(location: 0, length: input.length))
@@ -185,6 +246,9 @@ enum IslandLyricTimeline {
             }
             text += input.substring(from: cursor)
             guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
+            // A non-monotone marker cannot be assigned to the previous word.
+            // Keep the text available to ordinary line-level sources.
+            if cues.count != markers.count { cues = [] }
             let base = time(first, in: raw)
             for match in matches {
                 let start = time(match, in: raw)
@@ -192,6 +256,11 @@ enum IslandLyricTimeline {
                 lines.append(LyricLine(timestamp: start, text: text, cues: shifted.isEmpty ? nil : shifted))
             }
         }
-        return lines.sorted { $0.timestamp < $1.timestamp }
+        return lines.sorted {
+            // The binary search selects the last entry at a given instant.
+            // A plain translation should not hide the timed original.
+            if $0.timestamp == $1.timestamp { return $0.cues == nil && $1.cues != nil }
+            return $0.timestamp < $1.timestamp
+        }
     }
 }

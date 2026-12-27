@@ -1,15 +1,69 @@
-// Dynamic Island for Mac (Atoll Local 1.2.5), 2026-12-27. GPL-3.0. See NOTICE.
+// Modified for Dynamic Island for Mac, 2026-12-28. See NOTICE.
 import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
+
+/// The card can be torn down while the picker is open. Keep choices alive
+/// across remounts, scoped to the selected QQ track and this app session.
+@MainActor private final class IslandLocalLyrics: ObservableObject {
+    static let shared = IslandLocalLyrics()
+
+    struct Track: Hashable {
+        let title: String
+        let artist: String
+        let album: String
+    }
+
+    @Published private(set) var selections: [Track: [LyricLine]] = [:]
+    @Published private(set) var failed: Track?
+    @Published private(set) var choosing = false
+    private var order: [Track] = []
+
+    func toggle(for track: Track) {
+        guard !choosing else { return }
+        failed = nil
+        if selections.removeValue(forKey: track) != nil {
+            order.removeAll { $0 == track }
+            return
+        }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = ["lrc", "elrc", "alrc", "qrc", "txt"].compactMap { UTType(filenameExtension: $0) }
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.message = "为「\(track.title)」选择带字词时间的增强 LRC 或明文 QRC（UTF-8，最多 1 MB）。仅本次运行有效。"
+        panel.prompt = "使用歌词"
+        choosing = true
+        panel.begin { [self] response in
+            guard response == .OK, let url = panel.url else { choosing = false; return }
+            Task { @MainActor in
+                defer { choosing = false }
+                let lines = await Task.detached(priority: .userInitiated) {
+                    IslandLyricTimeline.readTimedFile(at: url)
+                }.value
+                guard let lines else { failed = track; return }
+                if order.count >= 8 { selections.removeValue(forKey: order.removeFirst()) }
+                order.append(track)
+                selections[track] = lines
+            }
+        }
+    }
+}
 
 struct IslandLyrics: View {
     @ObservedObject var player = MusicManager.shared
+    @ObservedObject private var local = IslandLocalLyrics.shared
 
-    private var timed: Bool {
-        player.syncedLyrics.count > 1 || player.syncedLyrics.first?.cues?.isEmpty == false
+    private var localTrack: IslandLocalLyrics.Track? {
+        guard player.isQQMusicActive, player.hasActiveSession, !player.songTitle.isEmpty else { return nil }
+        return .init(title: player.songTitle, artist: player.artistName, album: player.album)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let track = localTrack
+        let selected = track.flatMap { local.selections[$0] }
+        let lines = selected ?? player.syncedLyrics
+        let timed = lines.count > 1 || lines.first?.cues?.isEmpty == false
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 7) {
                 Image(systemName: "waveform").foregroundStyle(.mint)
                 if player.isQQMusicActive {
@@ -18,11 +72,12 @@ struct IslandLyrics: View {
                 Text(player.displayedSongTitle).lineLimit(1).foregroundStyle(.white.opacity(0.82))
                     .help(player.displayedSongTitle)
                 Spacer(minLength: 0)
+                if let track { lyricFileButton(track, active: selected != nil) }
                 if timed { calibration }
                 if !player.isQQMusicActive { playbackControls }
             }.font(.system(size: 12, weight: .medium))
             Group {
-                if player.syncedLyrics.isEmpty {
+                if lines.isEmpty {
                     HStack {
                         if player.currentLyrics == "正在加载歌词…" {
                             ProgressView().controlSize(.small)
@@ -36,13 +91,13 @@ struct IslandLyrics: View {
                     }.foregroundStyle(.white.opacity(0.68))
                 } else if !timed {
                     ScrollView {
-                        Text(player.syncedLyrics[0].text).font(.system(size: 15, weight: .medium))
+                        Text(lines[0].text).font(.system(size: 15, weight: .medium))
                             .lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 } else {
                     TimelineView(.animation(minimumInterval: 1 / 24, paused: !player.isPlaying)) { context in
                         let time = player.lyricPlaybackPosition(at: context.date)
-                        timedLines(player.syncedLyrics, at: time)
+                        timedLines(lines, at: time)
                     }
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -59,6 +114,19 @@ struct IslandLyrics: View {
             player.syncLyricsToPlayback()
             if player.isQQMusicActive { player.forceUpdate() }
         }
+    }
+
+    private func lyricFileButton(_ track: IslandLocalLyrics.Track, active: Bool) -> some View {
+        let failed = local.failed == track
+        let label = active ? "已使用本地逐字歌词，点击恢复自动匹配"
+            : failed ? "未读到有效字词时间，点击重新选择增强 LRC 或明文 QRC"
+            : "选择本地逐字歌词（增强 LRC 或明文 QRC）"
+        return Button { local.toggle(for: track) } label: {
+            Image(systemName: active ? "text.badge.checkmark" : failed ? "exclamationmark.triangle" : "text.badge.plus")
+                .foregroundStyle(active ? Color.mint : failed ? .orange : .white.opacity(0.8))
+                .frame(width: 22, height: 22).contentShape(Rectangle())
+        }
+        .fixedSize().disabled(local.choosing).help(label).accessibilityLabel(label)
     }
 
     private var playbackControls: some View {
@@ -125,7 +193,7 @@ struct IslandLyrics: View {
                     .font(.system(size: 19, weight: .semibold))
                     .lineLimit(2, reservesSpace: false).minimumScaleFactor(0.72)
                     .accessibilityLabel(line.text)
-                    .help(line.cues == nil ? "按行时间估算逐字进度" : "按文本中的时间标记同步")
+                    .help(line.cues == nil ? "按行时间估算逐字进度" : "按歌词标记的字词起点同步")
                 adjacent(lines, at: index + 1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

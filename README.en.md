@@ -80,7 +80,7 @@ Place search uses Apple Maps and geocoding with an Open-Meteo fallback. The ad h
 
 | Feature | What changed |
 | --- | --- |
-| QQ Music | Player and lyrics views retain shuffle, repeat one and repeat all. Adjust lyric timing in the card. Character timing is approximate when the provider supplies line timestamps only. |
+| QQ Music | Player and lyrics views retain shuffle, repeat one and repeat all. Adjust lyric timing in the card. Character timing is approximate when the provider supplies line timestamps only. The main branch also supports importing enhanced LRC and plain-text QRC for word-timed highlighting during the current session. The published v1.3.6 DMG predates the import feature. |
 | Calendar | Select a day to see events. The calendar refreshes after authorization and when events change. |
 | Layout | Compact panels for music, weather, calendar, monitoring, model usage and capture. Translation and Terminal share a taller layout. Choose which tools are visible. |
 | Themes | Start with the blossom artwork, choose a preset, pick a color or load an image. Adjust dimming and opacity separately. |
