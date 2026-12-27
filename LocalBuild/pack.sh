@@ -40,7 +40,7 @@ import plistlib,sys
 p=plistlib.load(open(sys.argv[1],'rb'))
 for k in list(p):
  if k.startswith(('DT','BuildMachine','SU','UTImported')):del p[k]
-p.update(CFBundleIdentifier='io.github.xiangcainoeat.DynamicIslandForMac',CFBundleName='Dynamic Island for Mac',CFBundleDisplayName='灵动岛 for Mac',CFBundleExecutable='AtollLocal',CFBundleShortVersionString='1.2.5',CFBundleVersion='9',CFBundleDevelopmentRegion='zh-Hans',LSMinimumSystemVersion='15.0')
+p.update(CFBundleIdentifier='io.github.xiangcainoeat.DynamicIslandForMac',CFBundleName='Dynamic Island for Mac',CFBundleDisplayName='灵动岛 for Mac',CFBundleExecutable='AtollLocal',CFBundleShortVersionString='1.3.5',CFBundleVersion='18',CFBundleDevelopmentRegion='zh-Hans',LSMinimumSystemVersion='15.0')
 source=plistlib.load(open(sys.argv[3],'rb'))
 for name, value in source.items():
  if name.endswith('UsageDescription'): p[name]=value

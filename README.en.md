@@ -6,13 +6,13 @@
 
 Look up a word, listen to its pronunciation, revisit your clipboard or start a screen recording from the top of your Mac display.
 
-**[Download DMG · v1.2.5 · Apple silicon](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.2.5/Dynamic-Island-for-Mac-1.2.5-arm64.dmg)** · [Release notes and checksum](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.2.5)
+**[Download DMG · v1.3.5 · Apple silicon](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.3.5/Dynamic-Island-for-Mac-1.3.5-arm64.dmg)** · [Release notes and checksum](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.3.5)
 
 ![Clicking “know” reveals a definition and two pronunciation buttons in the blossom theme](docs/screenshots/translation.png)
 
 </div>
 
-An independent derivative of **Atoll Local 1.2.5**, built on [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll) with SwiftUI and AppKit. The app interface is in Simplified Chinese. It targets Apple silicon Macs running macOS 15 or later.
+An independent derivative of **Atoll Local 1.3.5**, built on [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll) with SwiftUI and AppKit. The app interface is in Simplified Chinese. It targets Apple silicon Macs running macOS 15 or later.
 
 ## Install
 
@@ -20,6 +20,19 @@ An independent derivative of **Atoll Local 1.2.5**, built on [Atoll-Labs/Atoll](
 2. Save your work and quit any running copy of Atoll or Atoll Local to avoid shortcut conflicts. Open the new app from Applications.
 
 This release requires Apple silicon and macOS 15 or later. It uses macOS sound effects. The app is ad hoc signed and has no Apple notarization. macOS may block the first launch.
+
+## Menu bar groups
+
+Open **Settings → Menu Bar Groups → General** to enable groups in the system menu bar. Click a group to launch or switch apps.
+
+- Set the hover delay from instant to one second. The default is 80 ms. Clicks still work when hover is off.
+- Pin a group to keep it visible. Unpinned app groups hide when the last member quits and return when a member launches. Closing a window can leave an app running.
+- Enable folding, then Command-drag icons to the left of the arrow. On macOS 27 the layout updates after you drop an icon. On earlier versions, place items to the left of the divider.
+- Choose from 11 transparent symbols, including Browser, Chat and Media, or upload your own. Optional controls include unread badges, running indicators and custom colors.
+
+![Menu bar settings with sample groups, the hover delay and the folding switch](docs/screenshots/menu-groups.png)
+
+Dock badges and menu bar position detection on macOS 27 require Accessibility access. Folding on macOS 27 uses an optional private system interface that may change in later releases. System items and multiple native icons belonging to one app may be inseparable. Turning off folding ends the temporary session and leaves each app’s own preferences intact.
 
 ## Click an English word
 

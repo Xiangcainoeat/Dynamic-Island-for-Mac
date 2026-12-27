@@ -6,13 +6,13 @@
 
 在 Mac 屏幕顶部查词、听发音、翻剪贴板、看天气，也能从同一个地方开始录屏。
 
-**[下载 Mac 安装包 · v1.2.5 · Apple 芯片](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.2.5/Dynamic-Island-for-Mac-1.2.5-arm64.dmg)**　[发布说明与校验文件](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.2.5)
+**[下载 Mac 安装包 · v1.3.5 · Apple 芯片](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.3.5/Dynamic-Island-for-Mac-1.3.5-arm64.dmg)**　[发布说明与校验文件](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.3.5)
 
 ![在杏花主题的灵动岛中点击 know，查看一行释义和英美发音](docs/screenshots/translation.png)
 
 </div>
 
-基于 **Atoll Local 1.2.5** 的独立二次开发版，上游为 [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll)。采用 SwiftUI 和 AppKit，界面为简体中文。适用于 Apple 芯片 Mac，要求 macOS 15 或更高版本。
+基于 **Atoll Local 1.3.5** 的独立二次开发版，上游为 [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll)。采用 SwiftUI 和 AppKit，界面为简体中文。适用于 Apple 芯片 Mac，要求 macOS 15 或更高版本。
 
 ## 下载安装
 
@@ -20,6 +20,19 @@
 2. 如果正在使用 Atoll 或 Atoll Local，请先保存会话内容并退出，再从「应用程序」打开新版，避免快捷键冲突。
 
 本版采用本地临时签名，未经 Apple 公证，macOS 可能阻止首次打开。仅支持 Apple 芯片和 macOS 15 或更高版本。安装包使用系统提示音。
+
+## 菜单栏分组
+
+在 **设置 → 菜单栏分组 → 通用** 中开启。分组独立显示在系统菜单栏，点开即可启动或切换应用。
+
+- **悬停打开** 默认等待 80 毫秒，滑块可在立即打开到 1 秒之间调节。关掉悬停后仍可点击打开。
+- **固定到菜单栏** 让分组一直可用。未固定的应用分组在最后一个应用退出后隐藏，任意成员重新启动后恢复。关闭窗口时，应用可能还在运行。
+- **折叠图标** 开启后，按住 ⌘ 将图标拖到箭头左侧，点箭头展开或收起。macOS 27 会在松手后重新计算位置。较早系统使用分隔线，请把图标拖到分隔线左侧。
+- **外观** 提供聊天、浏览器、影音等 11 个透明底图标，也支持上传图片。可启用未读角标、运行圆点和自定义颜色。
+
+![菜单栏分组设置示例，包含悬停延迟、折叠和分组列表](docs/screenshots/menu-groups.png)
+
+读取程序坞角标及 macOS 27 的菜单栏位置需要辅助功能授权。macOS 27 的折叠依赖可选的系统内部接口，可能随系统更新变化。系统保留项和同一应用的多个原生图标可能无法分别折叠。关闭折叠会释放临时会话，应用本身的菜单栏开关保持原样。
 
 ## 点一下英文单词
 

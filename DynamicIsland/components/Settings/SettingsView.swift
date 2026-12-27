@@ -1,4 +1,4 @@
-// Modified for Dynamic Island for Mac (Atoll Local 1.2.5), 2026-12-27. See NOTICE.
+// Modified for Dynamic Island for Mac 1.3.5, 2026-12-28. See NOTICE.
 //
 //  SettingsView.swift
 //  DynamicIsland
@@ -8,6 +8,7 @@
 import AppKit
 import AVFoundation
 import Combine
+import CoreBluetooth
 import Defaults
 import EventKit
 import KeyboardShortcuts
@@ -134,6 +135,7 @@ private enum SettingsTabGroup: String, CaseIterable, Identifiable {
 
 private enum SettingsTab: String, CaseIterable, Identifiable {
     case general
+    case menuGroups
     case liveActivities
     case appearance
     case lockScreen
@@ -160,7 +162,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     /// Which sidebar group this tab belongs to.
     var group: SettingsTabGroup {
         switch self {
-        case .general, .appearance:                                          return .core
+        case .general, .appearance, .menuGroups:                                          return .core
         case .media, .liveActivities, .lockScreen, .devices:                 return .mediaAndDisplay
         case .hudAndOSD, .battery:                                           return .system
         case .timer, .calendar, .notes:                                      return .productivity
@@ -174,6 +176,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
+        case .menuGroups: return "菜单栏分组"
         case .general: return String(localized: "General")
         case .liveActivities: return String(localized: "Live Activities")
         case .appearance: return String(localized: "Appearance")
@@ -200,6 +203,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
 
     var systemImage: String {
         switch self {
+        case .menuGroups: return "menubar.rectangle"
         case .general: return "gear"
         case .liveActivities: return "waveform.path.ecg"
         case .appearance: return "paintpalette"
@@ -226,6 +230,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
 
     var tint: Color {
         switch self {
+        case .menuGroups: return .indigo
         case .general: return .blue
         case .liveActivities: return .pink
         case .appearance: return .purple
@@ -439,6 +444,10 @@ struct SettingsView: View {
         .environmentObject(highlightCoordinator)
         .formStyle(.grouped)
         .frame(width: 700)
+        .onReceive(NotificationCenter.default.publisher(for: .openMenuGroups)) { _ in
+            searchText = ""
+            selectedTab = .menuGroups
+        }
         .onChange(of: searchText) { _, newValue in
             let matches = tabsMatchingSearch(newValue)
             guard let firstMatch = matches.first else { return }
@@ -449,7 +458,9 @@ struct SettingsView: View {
         .background {
             Group {
                 if #available(macOS 26.0, *) {
+                    // A bare Shape fills with the foreground colour underneath transparent detail pages.
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(.clear)
                         .glassEffect(
                             .clear
                                 .tint(Color.white.opacity(0.1))
@@ -575,6 +586,7 @@ struct SettingsView: View {
             // Core
             .general,
             .appearance,
+            .menuGroups,
             // Media & Display
             .media,
             .liveActivities,
@@ -787,6 +799,7 @@ struct SettingsView: View {
     private var settingsSearchIndex: [SettingsSearchEntry] {
         [
             // General
+            SettingsSearchEntry(tab: .menuGroups, title: "菜单栏分组", keywords: ["聊天", "Agent", "图标", "菜单栏", "分组", "未读", "角标", "Badgeify", "子组", "备份", "文件夹", "废纸篓"], highlightID: nil),
             SettingsSearchEntry(tab: .general, title: "灵动岛收起方式", keywords: ["移出", "鼠标移出", "鼠标移出卡片时收起", "点击", "点击卡片外收起", "点击收缩", "移出收缩", "自动收起", "收缩", "例外", "组件", "悬停", "hover", "collapse", "dismiss", "mouse exit"], highlightID: SettingsTab.general.highlightID(for: "灵动岛收起方式")),
             SettingsSearchEntry(tab: .general, title: "Enable Minimalistic UI", keywords: ["minimalistic", "ui mode", "general"], highlightID: SettingsTab.general.highlightID(for: "Enable Minimalistic UI")),
             SettingsSearchEntry(tab: .general, title: "Menubar icon", keywords: ["menu bar", "status bar", "icon"], highlightID: SettingsTab.general.highlightID(for: "Menubar icon")),
@@ -1033,6 +1046,8 @@ struct SettingsView: View {
     @ViewBuilder
     private func detailView(for tab: SettingsTab) -> some View {
         switch tab {
+        case .menuGroups:
+            MenuGroupsSettings(store: .shared)
         case .general:
             SettingsForm(tab: .general) {
                 GeneralSettings()
@@ -2591,6 +2606,7 @@ private struct HUDSelectionCard<Preview: View>: View {
 }
 
 private struct DevicesSettingsView: View {
+    @State private var bluetoothAccess = CBManager.authorization
     @Default(.progressBarStyle) var progressBarStyle
     @Default(.useBluetoothHUD3DIcon) private var useBluetoothHUD3DIcon
 
@@ -2605,6 +2621,22 @@ private struct DevicesSettingsView: View {
     var body: some View {
         Form {
             Section {
+                if bluetoothAccess != .allowedAlways {
+                    HStack {
+                        Text("蓝牙设备检测")
+                        Spacer()
+                        Button(bluetoothAccess == .notDetermined ? "允许访问蓝牙…" : "查看蓝牙权限…") {
+                            if CBManager.authorization == .notDetermined {
+                                BluetoothAudioManager.shared.requestDeviceAccess()
+                            } else if let url = URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth") {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }
+                    }
+                    .onReceive(Timer.publish(every:2, on:.main, in:.common).autoconnect()) { _ in
+                        bluetoothAccess = CBManager.authorization
+                    }
+                }
                 Defaults.Toggle(key: .showBluetoothDeviceConnections) {
                     Text("Show Bluetooth device connections")
                 }

@@ -1,4 +1,4 @@
-// Modified for Dynamic Island for Mac (Atoll Local 1.2.5), 2026-12-27. See NOTICE.
+// Modified for Dynamic Island for Mac 1.3.5, 2026-12-28. See NOTICE.
 /*
  * Atoll (DynamicIsland)
  * Copyright (C) 2024-2026 Atoll Contributors
@@ -42,7 +42,8 @@ class BluetoothAudioManager: ObservableObject {
     private let coordinator = DynamicIslandViewCoordinator.shared
     private var pollingTimer: Timer?
     private let bluetoothPreferencesSuite = "/Library/Preferences/com.apple.Bluetooth"
-    private let batteryReader = BluetoothLEBatteryReader()
+    private lazy var batteryReader = BluetoothLEBatteryReader()
+    private var hasInitialDeviceSnapshot = false
     private var isLiveBatteryRefreshInFlight = false
 
     private let appleVendorID: UInt16 = 0x05AC
@@ -107,8 +108,10 @@ class BluetoothAudioManager: ObservableObject {
         setupBluetoothObservers()
         setupAirPodsListeningModeObservers()
         setupAirPodsListeningModeLogObserver()
-        checkInitialDevices()
+        // Never wait on the synchronous IOBluetooth coordinator during launch.
+        // Until the user opts in, the menu bar and all unrelated tools can run.
         startPollingForChanges()
+        DispatchQueue.main.async { [weak self] in self?.pollAuthorizedDevices() }
     }
     
     deinit {
@@ -206,12 +209,34 @@ class BluetoothAudioManager: ObservableObject {
             .store(in: &cancellables)
     }
     
+    func requestDeviceAccess() {
+        guard CBManager.authorization == .notDetermined else { return }
+        _ = batteryReader
+    }
+
+    private func pollAuthorizedDevices() {
+        guard CBManager.authorization == .allowedAlways else {
+            hasInitialDeviceSnapshot = false
+            if !connectedDevices.isEmpty {
+                connectedDevices.removeAll()
+                lastConnectedDevice = nil
+                isBluetoothAudioConnected = false
+            }
+            return
+        }
+        if hasInitialDeviceSnapshot { checkForDeviceChanges() }
+        else {
+            hasInitialDeviceSnapshot = true
+            checkInitialDevices()
+        }
+    }
+
     /// Starts polling for device connection changes (fallback mechanism)
     private func startPollingForChanges() {
         print("🎧 [BluetoothAudioManager] Starting polling timer (3s interval)...")
         
         pollingTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { [weak self] _ in
-            self?.checkForDeviceChanges()
+            self?.pollAuthorizedDevices()
         }
     }
     
@@ -366,6 +391,7 @@ class BluetoothAudioManager: ObservableObject {
     
     /// Checks for newly connected devices and displays HUD for new ones
     private func checkForNewlyConnectedDevices() {
+        guard CBManager.authorization == .allowedAlways else { return }
         // Check if Bluetooth is powered on
         guard IOBluetoothHostController.default()?.powerState == kBluetoothHCIPowerStateON else {
             print("🎧 [BluetoothAudioManager] ⚠️ Bluetooth is powered off - skipping device check")
@@ -411,6 +437,7 @@ class BluetoothAudioManager: ObservableObject {
     
     /// Updates the list of connected devices (for disconnections)
     private func updateConnectedDevices() {
+        guard CBManager.authorization == .allowedAlways else { return }
         guard let pairedDevices = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] else {
             return
         }
@@ -916,6 +943,7 @@ class BluetoothAudioManager: ObservableObject {
         guard !lookups.isEmpty else { return }
 
         isLiveBatteryRefreshInFlight = true
+        guard CBManager.authorization == .allowedAlways else { isLiveBatteryRefreshInFlight = false; return }
         batteryReader.fetchBatteryLevels(for: lookups) { [weak self] results in
             guard let self else { return }
             DispatchQueue.main.async {
@@ -1965,6 +1993,7 @@ class BluetoothAudioManager: ObservableObject {
     }
 
     private func ioBluetoothDevice(for device: BluetoothAudioDevice) -> IOBluetoothDevice? {
+        guard CBManager.authorization == .allowedAlways else { return nil }
         guard let pairedDevices = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] else {
             return nil
         }

@@ -1,3 +1,4 @@
+// Modified for Dynamic Island for Mac 1.3.5, 2026-12-28. See NOTICE.
 /*
  * Atoll (DynamicIsland)
  * Copyright (C) 2024-2026 Atoll Contributors
@@ -14,5 +15,6 @@
 #define DynamicIsland_Bridging_Header_h
 
 #import "audio/AudioBridge.h"
+#import "components/Settings/MenuBarFoldBridge.h"
 
 #endif /* DynamicIsland_Bridging_Header_h */

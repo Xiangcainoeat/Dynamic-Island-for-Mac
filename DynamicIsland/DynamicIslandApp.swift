@@ -1,4 +1,4 @@
-// Modified for Dynamic Island for Mac (Atoll Local 1.2.5), 2026-12-27. See NOTICE.
+// Modified for Dynamic Island for Mac 1.3.5, 2026-12-28. See NOTICE.
 /*
  * Atoll (DynamicIsland)
  * Copyright (C) 2024-2026 Atoll Contributors
@@ -25,10 +25,16 @@ import Sparkle
 import SwiftUI
 import SkyLightWindow
 
-@main
 struct DynamicNotchApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @Default(.menubarIcon) var showMenuBarIcon
+    @ObservedObject private var menuFold = MenuBarFold.shared
+
+    private var mainMenuVisible: Binding<Bool> {
+        Binding(get: { showMenuBarIcon && !menuFold.hidesMainMenu }, set: { value in
+            if !menuFold.hidesMainMenu { showMenuBarIcon = value }
+        })
+    }
     @Environment(\.openWindow) var openWindow
 
     let updaterController: SPUStandardUpdaterController
@@ -44,7 +50,7 @@ struct DynamicNotchApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra("灵动岛", systemImage: "mountain.2.fill", isInserted: $showMenuBarIcon) {
+        MenuBarExtra("灵动岛", systemImage: "mountain.2.fill", isInserted: mainMenuVisible) {
             Button("设置") {
                 SettingsWindowController.shared.showWindow()
             }
@@ -236,6 +242,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     func applicationWillTerminate(_ notification: Notification) {
+        MenuBarGroupController.shared.stop()
         let userInfo: [String: Any] = [
             AtollDistributedNotifications.UserInfoKey.sourcePID: NSNumber(value: ProcessInfo.processInfo.processIdentifier)
         ]
@@ -565,6 +572,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             extensionRPCServer.start()
         }
         if !AppRuntimeEnvironment.isUITesting {
+            MenuBarGroupController.shared.start()
             IslandClipStore.shared.setMonitoring(Defaults[.enableClipboardManager])
         }
         
