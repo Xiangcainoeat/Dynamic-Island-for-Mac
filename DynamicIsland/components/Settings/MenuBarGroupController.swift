@@ -212,13 +212,8 @@ final class MenuBarGroupController: NSObject, NSMenuDelegate {
             let visible = state.visibility != .hide && !foldedItems.contains(id)
             if visible && (old == nil || old?.visibility == .hide) { appeared = true }
             if item.isVisible != visible { item.isVisible = visible }
-            let icon = MenuBadgeArt.draw(node, state: state, config: config)
-            // Keep the existing 33 pt pitch at standard size. The extra six
-            // drawing points come out of the padding, not the adjacent slot.
-            let length = icon.size.width + 10
-            if item.length != length { item.length = length }
             button.imageScaling = .scaleNone
-            button.image = icon
+            button.image = MenuBadgeArt.statusImage(node, state: state, config: config)
             button.alphaValue = state.visibility == .dim ? 0.38 : 1
             button.wantsLayer = true
             button.layer?.removeAnimation(forKey: "menuAttention")

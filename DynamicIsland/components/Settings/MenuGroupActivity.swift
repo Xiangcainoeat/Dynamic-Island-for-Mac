@@ -93,6 +93,8 @@ enum MenuDockBadges {
 }
 
 struct MenuIconPlacement {
+    // Allows wide glyphs to extend into the bar's existing side margins.
+    static let horizontalBleed: CGFloat = 3
     let box: NSRect
     let slot: CGFloat
     let percent: Int
@@ -102,7 +104,7 @@ struct MenuIconPlacement {
 
     init(_ node: MenuAppGroup, size: MenuIconSize, source: NSSize) {
         let side = size.points
-        slot = side + 6
+        slot = side + 2 * Self.horizontalBleed
         let unit = side / max(1, source.width, source.height)
         let height = max(0.01, source.height * unit)
         maxPercent = min(130, Int((2200 / height).rounded(.down)))
@@ -121,6 +123,15 @@ struct MenuIconPlacement {
 }
 
 enum MenuBadgeArt {
+    static func statusImage(_ node: MenuAppGroup, state: MenuItemStatus, config: MenuGroupsConfig) -> NSImage {
+        let image = draw(node, state: state, config: config)
+        // AppKit already adds the status button margins. Keep the original
+        // layout width plus any unread badge, with the full canvas for drawing.
+        image.alignmentRect = NSRect(origin: .zero, size: image.size)
+            .insetBy(dx: MenuIconPlacement.horizontalBleed, dy: 0)
+        return image
+    }
+
     static func draw(_ node: MenuAppGroup, state: MenuItemStatus, config: MenuGroupsConfig) -> NSImage {
         let base = node.image
         let layout = MenuIconPlacement(node, size: node.size ?? config.size, source: base.size)
