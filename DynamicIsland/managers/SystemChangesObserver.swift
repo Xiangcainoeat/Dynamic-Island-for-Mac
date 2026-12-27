@@ -395,13 +395,8 @@ private final class VolumeFeedbackPlayer {
 
     private func preparePlayerIfNeeded() {
         if player != nil { return }
-        guard let url = Bundle.main.url(forResource: "audio-feedback", withExtension: "m4a") else {
-            if !didLogMissingAsset {
-                NSLog("⚠️ audio-feedback.m4a is missing from the app bundle; volume feedback disabled.")
-                didLogMissingAsset = true
-            }
-            return
-        }
+        let url = Bundle.main.url(forResource: "audio-feedback", withExtension: "m4a")
+            ?? URL(fileURLWithPath: "/System/Library/Sounds/Tink.aiff")
 
         do {
             let audioPlayer = try AVAudioPlayer(contentsOf: url)

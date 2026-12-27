@@ -4,6 +4,12 @@ Dynamic Island for Mac is based on Atoll Local 1.2.5, derived from [Atoll-Labs/A
 
 The following credits are preserved from the [upstream README](https://github.com/Atoll-Labs/Atoll/blob/fecd2dcb3d7a2447dd5a02a0ffd4d1783704050e/ReadMe.md). See [NOTICE](NOTICE), [LICENSE](LICENSE), [COPYRIGHT_ASSETS](COPYRIGHT_ASSETS) and [TRADEMARKS](TRADEMARKS).
 
+## Packaged components
+
+The macOS package includes compiled resources, Chinese localization and media helpers from [Atoll 2.3.3](https://github.com/Atoll-Labs/Atoll/releases). Playback integration uses [MediaRemote Adapter](https://github.com/ungive/mediaremote-adapter) under the BSD 3-Clause license.
+
+The app includes [Lottie 4.5.2](https://github.com/airbnb/lottie-ios/tree/4.5.2), [Sparkle 2.7.0](https://github.com/sparkle-project/Sparkle/tree/2.7.0) and the Swift dependencies pinned in [Package.resolved](LocalBuild/Package.resolved). The packaged application contains the license notices in `Contents/Resources/ThirdPartyNotices`.
+
 ## Acknowledgments
 
 Atoll builds upon the work of several open-source projects and draws inspiration from innovative macOS applications:

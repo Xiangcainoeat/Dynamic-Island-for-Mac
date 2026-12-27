@@ -6930,7 +6930,7 @@ struct TimerSettings: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                 } else {
-                    Text("Default: dynamic.m4a")
+                    Text("默认使用系统提示音")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }

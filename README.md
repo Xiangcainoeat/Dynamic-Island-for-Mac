@@ -2,15 +2,24 @@
 
 # 灵动岛 for Mac
 
-**Dynamic Island for Mac** · [English](README.en.md) · [本地构建](#本地构建) · [项目来源](#项目来源)
+**Dynamic Island for Mac** · [English](README.en.md) · [下载安装](#下载安装) · [本地构建](#本地构建) · [项目来源](#项目来源)
 
 在 Mac 屏幕顶部查词、听发音、翻剪贴板、看天气，也能从同一个地方开始录屏。
+
+**[下载 Mac 安装包 · v1.2.5 · Apple 芯片](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.2.5/Dynamic-Island-for-Mac-1.2.5-arm64.dmg)**　[发布说明与校验文件](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.2.5)
 
 ![在杏花主题的灵动岛中点击 know，查看一行释义和英美发音](docs/screenshots/translation.png)
 
 </div>
 
 基于 **Atoll Local 1.2.5** 的独立二次开发版，上游为 [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll)。采用 SwiftUI 和 AppKit，界面为简体中文。适用于 Apple 芯片 Mac，要求 macOS 15 或更高版本。
+
+## 下载安装
+
+1. 下载上方的 DMG，双击打开，将 **Dynamic Island for Mac** 拖到「应用程序」。安装包已包含运行所需资源，无需预装 Atoll。
+2. 如果正在使用 Atoll 或 Atoll Local，请先保存会话内容并退出，再从「应用程序」打开新版，避免快捷键冲突。
+
+本版采用本地临时签名，未经 Apple 公证，macOS 可能阻止首次打开。仅支持 Apple 芯片和 macOS 15 或更高版本。安装包使用系统提示音。
 
 ## 点一下英文单词
 
@@ -59,7 +68,7 @@
 
 ## 本地构建
 
-本仓库发布源码。请先准备以下环境。
+如需自行编译，请准备以下环境。
 
 - Apple 芯片 Mac，macOS 15 或更高版本。
 - Xcode 命令行工具、Swift 6.1、macOS 15 SDK 和 Python 3.9 或更高版本。

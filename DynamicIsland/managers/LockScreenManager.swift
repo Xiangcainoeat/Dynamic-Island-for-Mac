@@ -346,10 +346,9 @@ final class LockSoundPlayer {
             return cached
         }
 
-        guard let url = Bundle.main.url(forResource: type.resourceName, withExtension: "mp3") else {
-            Logger.log("Missing \(type.resourceName).mp3 in bundle", category: .warning)
-            return nil
-        }
+        let systemEffect = type == .lock ? "Pop" : "Tink"
+        let url = Bundle.main.url(forResource: type.resourceName, withExtension: "mp3")
+            ?? URL(fileURLWithPath: "/System/Library/Sounds/\(systemEffect).aiff")
 
         do {
             let player = try AVAudioPlayer(contentsOf: url)

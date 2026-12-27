@@ -2,15 +2,24 @@
 
 # Dynamic Island for Mac
 
-**灵动岛 for Mac** · [简体中文](README.md) · [Build locally](#build-locally) · [Credits](#credits)
+**灵动岛 for Mac** · [简体中文](README.md) · [Install](#install) · [Build locally](#build-locally) · [Credits](#credits)
 
 Look up a word, listen to its pronunciation, revisit your clipboard or start a screen recording from the top of your Mac display.
+
+**[Download DMG · v1.2.5 · Apple silicon](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.2.5/Dynamic-Island-for-Mac-1.2.5-arm64.dmg)** · [Release notes and checksum](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.2.5)
 
 ![Clicking “know” reveals a definition and two pronunciation buttons in the blossom theme](docs/screenshots/translation.png)
 
 </div>
 
 An independent derivative of **Atoll Local 1.2.5**, built on [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll) with SwiftUI and AppKit. The app interface is in Simplified Chinese. It targets Apple silicon Macs running macOS 15 or later.
+
+## Install
+
+1. Open the DMG and drag **Dynamic Island for Mac** to Applications. The package includes its runtime resources. No prior Atoll installation is required.
+2. Save your work and quit any running copy of Atoll or Atoll Local to avoid shortcut conflicts. Open the new app from Applications.
+
+This release requires Apple silicon and macOS 15 or later. It uses macOS sound effects. The app is ad hoc signed and has no Apple notarization. macOS may block the first launch.
 
 ## Click an English word
 
@@ -59,7 +68,7 @@ Place search uses Apple Maps and geocoding with an Open-Meteo fallback. The ad h
 
 ## Build locally
 
-This is a source distribution. Prepare an Apple silicon Mac with macOS 15 or later, Xcode Command Line Tools, Swift 6.1, the macOS 15 SDK and Python 3.9 or later. The build also needs an installed copy of [Atoll](https://github.com/Atoll-Labs/Atoll/releases). The tested resource version is **2.3.3**. The script reads compiled assets, Chinese localization data and media helpers from that installation without modifying it.
+To build from source, prepare an Apple silicon Mac with macOS 15 or later, Xcode Command Line Tools, Swift 6.1, the macOS 15 SDK and Python 3.9 or later. The build also needs an installed copy of [Atoll](https://github.com/Atoll-Labs/Atoll/releases). The tested resource version is **2.3.3**. The script reads compiled assets, Chinese localization data and media helpers from that installation without modifying it.
 
 ```bash
 git clone https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac.git

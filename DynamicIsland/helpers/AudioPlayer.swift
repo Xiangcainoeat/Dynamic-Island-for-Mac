@@ -25,6 +25,12 @@ import AppKit
 
 class AudioPlayer {
     func play(fileName: String, fileExtension: String) {
-        NSSound(contentsOf:Bundle.main.url(forResource: fileName, withExtension: fileExtension)!, byReference: false)?.play()
+        if let url = Bundle.main.url(forResource: fileName, withExtension: fileExtension),
+           let effect = NSSound(contentsOf: url, byReference: false) {
+            effect.play()
+        } else {
+            let fallback = fileName == "lowbattery" ? "Basso" : "Tink"
+            NSSound(named: NSSound.Name(fallback))?.play()
+        }
     }
 }
