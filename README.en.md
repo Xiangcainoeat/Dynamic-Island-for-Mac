@@ -6,13 +6,13 @@
 
 Look up a word, listen to its pronunciation, revisit your clipboard or start a screen recording from the top of your Mac display.
 
-**[Download DMG · v1.3.6 · Apple silicon](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.3.6/Dynamic-Island-for-Mac-1.3.6-arm64.dmg)** · [Release notes and checksum](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.3.6)
+**[Download DMG · v1.3.9 · Apple silicon](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.3.9/Dynamic-Island-for-Mac-1.3.9-arm64.dmg)** · [Release notes and checksum](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.3.9)
 
 ![Clicking “know” reveals a definition and two pronunciation buttons in the blossom theme](docs/screenshots/translation.png)
 
 </div>
 
-An independent derivative of **Atoll Local 1.3.6**, built on [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll) with SwiftUI and AppKit. The app interface is in Simplified Chinese. It targets Apple silicon Macs running macOS 15 or later.
+An independent derivative of **Atoll Local 1.3.9**, built on [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll) with SwiftUI and AppKit. The app interface is in Simplified Chinese. It targets Apple silicon Macs running macOS 15 or later.
 
 ## Install
 
@@ -29,6 +29,12 @@ Open **Settings → Menu Bar Groups → General** to enable groups in the system
 - Pin a group to keep it visible. Unpinned app groups hide when the last member quits and return when a member launches. Closing a window can leave an app running.
 - Enable folding, then Command-drag icons to the left of the arrow. On macOS 27 the layout updates after you drop an icon. On earlier versions, place items to the left of the divider.
 - Choose from 11 transparent symbols, including Browser, Chat and Media, or upload your own. Optional controls include unread badges, running indicators and custom colors.
+
+### Two-level folding on macOS 27
+
+Click the arrow to show favorite icons. Click the divider to show everything, then Command-drag favorites between the divider and the arrow. Icons to the left of the divider belong to the second level. Icons to the right of the arrow stay visible. Click the arrow again to collapse both levels.
+
+If macOS hides ChatGPT Classic from the favorites section, a temporary entry uses the menu bar icon and menu from the local Classic installation. Expanding both levels restores the native item.
 
 ### Fine-tune an icon
 
@@ -80,7 +86,7 @@ Place search uses Apple Maps and geocoding with an Open-Meteo fallback. The ad h
 
 | Feature | What changed |
 | --- | --- |
-| QQ Music | Player and lyrics views retain shuffle, repeat one and repeat all. Adjust lyric timing in the card. Character timing is approximate when the provider supplies line timestamps only. The main branch also supports importing enhanced LRC and plain-text QRC for word-timed highlighting during the current session. The published v1.3.6 DMG predates the import feature. |
+| QQ Music | Player and lyrics views retain shuffle, repeat one and repeat all. Adjust lyric timing in the card. Character timing is approximate when the provider supplies line timestamps only. Import an enhanced LRC or plain-text QRC file with word timestamps to follow the current track word by word. The import lasts for the current session. |
 | Calendar | Select a day to see events. The calendar refreshes after authorization and when events change. |
 | Layout | Compact panels for music, weather, calendar, monitoring, model usage and capture. Translation and Terminal share a taller layout. Choose which tools are visible. |
 | Themes | Start with the blossom artwork, choose a preset, pick a color or load an image. Adjust dimming and opacity separately. |

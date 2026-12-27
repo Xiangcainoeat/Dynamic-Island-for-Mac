@@ -1,4 +1,4 @@
-// Modified for Dynamic Island for Mac 1.3.6, 2026-12-28. See NOTICE.
+// Modified for Dynamic Island for Mac 1.3.9, 2026-12-28. See NOTICE.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 import UniformTypeIdentifiers
@@ -208,26 +208,41 @@ private struct MenuFoldSettings: View {
             MenuSettingSwitch(menuText("折叠菜单栏图标"),
                               isOn: Binding(get: { fold.enabled }, set: { fold.setEnabled($0) }))
             if fold.enabled && groupsEnabled {
-                HStack(spacing: 10) {
-                    Image(systemName: fold.folded ? "chevron.left" : "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .frame(width: 18, height: 18)
+                if MenuBarFold.native {
+                    MenuSettingSwitch(menuText("二级折叠"),
+                                      isOn:Binding(get:{ fold.twoLevels },set:{ fold.setTwoLevels($0) }))
+                }
+                if fold.twoLevels {
+                    HStack(spacing: 9) {
+                        Text(menuText("二级")).foregroundStyle(.secondary)
+                        RoundedRectangle(cornerRadius:1).frame(width:1.5,height:13)
+                        Text(menuText("常用")).foregroundStyle(Color.accentColor)
+                        Image(systemName:fold.folded ? "chevron.left" : "chevron.right").fontWeight(.semibold)
+                        Text(menuText("常驻"))
+                        Spacer(minLength:0)
+                    }.font(.caption.weight(.medium)).padding(.vertical, 3)
+                    Text(menuText("点竖线显示全部。按住 ⌘，把常用图标拖到竖线和箭头之间。再点竖线只看常用。"))
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                } else {
                     Text(menuText(MenuBarFold.native
                         ? "按住 ⌘ 拖动图标。单箭头收起左侧和系统双箭头中的图标，右侧保留。"
                         : "按住 ⌘ 将图标拖到分隔线左侧，点箭头收起或展开。"))
-                        .font(.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                }
+                HStack(spacing: 8) {
                     if MenuBarFold.native && !permission.isAuthorized {
                         Button(menuText("前往设置")) {
                             permission.requestAuthorizationPrompt()
                             permission.openSystemSettings()
                         }
                     } else {
-                        Button(menuText(fold.busy ? "正在收起…" : (fold.folded ? "展开图标" : "收起图标"))) { fold.toggle() }
-                            .disabled(fold.busy)
+                        Button(menuText(fold.arrowTitle)) { fold.toggle() }
+                        if fold.twoLevels {
+                            Button(menuText(fold.lineTitle)) { fold.toggleSecondary() }
+                        }
+                        if fold.busy { ProgressView().controlSize(.mini) }
                     }
-                }
+                }.disabled(fold.busy)
                 if !fold.capture.isEmpty {
                     Label(fold.capture.descriptions.map(menuText).joined(separator:" · "), systemImage:"circle.fill")
                         .font(.caption).foregroundStyle(.orange)

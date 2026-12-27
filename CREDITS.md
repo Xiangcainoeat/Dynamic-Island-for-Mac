@@ -1,6 +1,6 @@
 # Sources and acknowledgments
 
-Dynamic Island for Mac is based on Atoll Local 1.3.6, derived from [Atoll-Labs/Atoll at fecd2dc](https://github.com/Atoll-Labs/Atoll/tree/fecd2dcb3d7a2447dd5a02a0ffd4d1783704050e).
+Dynamic Island for Mac is based on Atoll Local 1.3.9, derived from [Atoll-Labs/Atoll at fecd2dc](https://github.com/Atoll-Labs/Atoll/tree/fecd2dcb3d7a2447dd5a02a0ffd4d1783704050e).
 
 The folding interaction and optional macOS 27 approach were informed by [Hidden Bar](https://github.com/consolelabs/hidden). The implementation here uses its own status items and visibility controller.
 

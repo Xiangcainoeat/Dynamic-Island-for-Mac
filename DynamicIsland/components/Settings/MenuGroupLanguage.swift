@@ -1,4 +1,4 @@
-// Modified for Dynamic Island for Mac 1.3.6, 2026-12-28. See NOTICE.
+// Modified for Dynamic Island for Mac 1.3.9, 2026-12-28. See NOTICE.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 
@@ -34,6 +34,14 @@ enum MenuGroupLanguage: String, CaseIterable, Codable {
 启用菜单栏分组|Enable groups|Gruppen aktivieren|グループを有効化|그룹 활성화
 仅在系统菜单栏显示，关闭后保留配置|Menu bar only. Turning off keeps your setup.|Nur Menüleiste. Einstellungen bleiben erhalten.|メニューバーのみに表示。オフでも設定を保持します。|메뉴 막대에만 표시되며 꺼도 설정이 유지됩니다.
 折叠菜单栏图标|Fold menu bar icons|Menüleistensymbole einklappen|メニューバーのアイコンを折りたたむ|메뉴 막대 아이콘 접기
+二级折叠|Two-level folding|Zweistufig einklappen|2 段階で折りたたむ|2단계 접기
+常用|Favorites|Häufig|よく使う|자주 사용
+常驻|Pinned|Fixiert|常に表示|항상 표시
+二级|More|Weitere|その他|기타
+展开常用图标|Show favorites|Häufige anzeigen|よく使う項目を表示|자주 쓰는 아이콘 보기
+只看常用图标|Show favorites only|Nur häufige anzeigen|よく使う項目のみ|자주 쓰는 아이콘만
+展开全部图标|Show all icons|Alle Symbole anzeigen|すべて表示|모두 보기
+点竖线显示全部。按住 ⌘，把常用图标拖到竖线和箭头之间。再点竖线只看常用。|Click the divider to show all. ⌘-drag favorites between it and the arrow. Click it again to show favorites only.|Mit ⌘ sortieren. Pfeil für häufige Symbole, Trennlinie für weitere. ⌥-Klick auf den Pfeil zeigt alle.|⌘ ドラッグで並べ替え。矢印でよく使う項目、縦線でその他、⌥ クリックですべて表示。|⌘ 드래그로 정렬합니다. 화살표는 자주 쓰는 항목, 구분선은 기타, ⌥ 클릭은 모두 표시합니다.
 展开图标|Show icons|Einblenden|展開|펼치기
 收起图标|Fold icons|Einklappen|折りたたむ|접기
 按住 ⌘ 拖动图标。单箭头收起左侧和系统双箭头中的图标，右侧保留。|⌘-drag icons. The single arrow folds the left side, including system overflow, and keeps the right side.|Mit ⌘ ziehen. Der Pfeil blendet die Symbole links davon ein und aus.|⌘ でドラッグ。矢印で左側のアイコンを開閉し、右側は残します。|⌘로 드래그하세요. 화살표를 누르면 왼쪽 아이콘만 접거나 펼칩니다.
@@ -49,7 +57,6 @@ enum MenuGroupLanguage: String, CaseIterable, Codable {
 系统未能折叠菜单栏，已保持展开。|macOS could not fold these icons. The bar remains open.|Menüleiste konnte nicht eingeklappt werden.|折りたためないため展開状態を維持します。|접을 수 없어 펼쳐 두었습니다.
 菜单栏位置已变动，请重试。|The menu bar layout changed. Try again.|Position geändert. Erneut versuchen.|メニューバーの位置が変わりました。再試行してください。|메뉴 막대가 변경되었습니다. 다시 시도하세요.
 右侧有图标无法保留，已自动展开。|An icon on the right could not stay visible. The bar was expanded.|Ein Symbol rechts konnte nicht sichtbar bleiben. Die Leiste wurde eingeblendet.|右側のアイコンを表示できないため展開しました。|오른쪽 아이콘을 표시할 수 없어 자동으로 펼쳤습니다。
-右侧有无法单独保留的图标，请将箭头拖到该图标右边。|An icon on the right cannot stay visible. Drag the arrow to its right.|Pfeil rechts neben das nicht trennbare Symbol ziehen.|右側に表示を維持できない項目があります。矢印をその右に移動してください。|오른쪽에 표시를 유지할 수 없는 아이콘이 있습니다. 화살표를 그 오른쪽으로 옮기세요.
 通用|General|Allgemein|一般|일반
 高级|Advanced|Erweitert|詳細|고급
 数据|Data|Daten|データ|데이터

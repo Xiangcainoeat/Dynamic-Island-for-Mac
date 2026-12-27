@@ -1,4 +1,4 @@
-// Modified for Dynamic Island for Mac 1.3.6, 2026-12-28. See NOTICE.
+// Modified for Dynamic Island for Mac 1.3.9, 2026-12-28. See NOTICE.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 import ApplicationServices
@@ -41,15 +41,27 @@ final class MenuBarGroupController: NSObject, NSMenuDelegate {
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
             events.addObserver(self, selector: #selector(runningChanged(_:)), name: name, object: nil)
         }
-        fold.onFoldBoundary = { [weak self] divider in
+        fold.onFoldBoundary = { [weak self] layout in
             guard let self else { return }
+            // Our groups share a bundle ID. Keep their individual membership
+            // by stable group ID, including groups that have no window now.
+            let key = MenuBarFold.key + ".priorityGroups"
+            var first = Set(UserDefaults.standard.stringArray(forKey:key) ?? [])
+            let original = first
             let hidden = Set(self.items.keys.filter { id in
-                guard let divider else { return false }
+                guard let layout else { return false }
                 let position = self.frame(id)
-                // A group hidden by its own running rule has no frame to classify.
-                return position.isEmpty ? (self.foldedItems.contains(id) || self.last[id]?.visibility != .hide)
-                                        : position.midX < divider
+                let displayed = !position.isEmpty && self.items[id]?.isVisible == true
+                if displayed && layout.learn, let line = layout.line {
+                    if position.midX > line && position.midX < layout.arrow { first.insert(id.uuidString) }
+                    else { first.remove(id.uuidString) }
+                }
+                if layout.stage == .all { return false }
+                if layout.stage == .priority && first.contains(id.uuidString) { return false }
+                return displayed ? position.midX < layout.arrow :
+                    self.foldedItems.contains(id) || self.last[id]?.visibility != .hide
             })
+            if first != original { UserDefaults.standard.set(first.sorted(),forKey:key) }
             guard hidden != self.foldedItems else { return }
             self.foldedItems = hidden
             self.render(force:true)
@@ -227,7 +239,7 @@ final class MenuBarGroupController: NSObject, NSMenuDelegate {
                 button.layer?.add(pulse, forKey: "menuAttention")
             }
         }
-        if appeared && fold.folded && !fold.busy { fold.settleReorder() }
+        if appeared && fold.stage != .all && !fold.busy { fold.settleReorder() }
     }
 
     @objc private func clicked(_ sender: NSStatusBarButton) {

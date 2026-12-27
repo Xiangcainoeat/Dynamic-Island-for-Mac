@@ -6,13 +6,13 @@
 
 在 Mac 屏幕顶部查词、听发音、翻剪贴板、看天气，也能从同一个地方开始录屏。
 
-**[下载 Mac 安装包 · v1.3.6 · Apple 芯片](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.3.6/Dynamic-Island-for-Mac-1.3.6-arm64.dmg)**　[发布说明与校验文件](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.3.6)
+**[下载 Mac 安装包 · v1.3.9 · Apple 芯片](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.3.9/Dynamic-Island-for-Mac-1.3.9-arm64.dmg)**　[发布说明与校验文件](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.3.9)
 
 ![在杏花主题的灵动岛中点击 know，查看一行释义和英美发音](docs/screenshots/translation.png)
 
 </div>
 
-基于 **Atoll Local 1.3.6** 的独立二次开发版，上游为 [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll)。采用 SwiftUI 和 AppKit，界面为简体中文。适用于 Apple 芯片 Mac，要求 macOS 15 或更高版本。
+基于 **Atoll Local 1.3.9** 的独立二次开发版，上游为 [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll)。采用 SwiftUI 和 AppKit，界面为简体中文。适用于 Apple 芯片 Mac，要求 macOS 15 或更高版本。
 
 ## 下载安装
 
@@ -29,6 +29,12 @@
 - **固定到菜单栏** 让分组一直可用。未固定的应用分组在最后一个应用退出后隐藏，任意成员重新启动后恢复。关闭窗口时，应用可能还在运行。
 - **折叠图标** 开启后，按住 ⌘ 将图标拖到箭头左侧，点箭头展开或收起。macOS 27 会在松手后重新计算位置。较早系统使用分隔线，请把图标拖到分隔线左侧。
 - **外观** 提供聊天、浏览器、影音等 11 个透明底图标，也支持上传图片。可启用未读角标、运行圆点和自定义颜色。
+
+### 二级折叠（macOS 27）
+
+打开「二级折叠」后，点箭头显示常用图标，点竖线展开全部。按住 ⌘ 将常用图标拖到竖线和箭头之间。竖线左侧的图标放在第二层，箭头右侧的图标常驻。再点箭头可直接收起两层。
+
+如果系统隐藏了常用区中的 ChatGPT Classic，应用会从本机安装的 Classic 读取菜单栏图标和菜单，临时补上入口。完全展开后仍用 Classic 的原生图标。
 
 ### 图标微调
 
@@ -80,7 +86,7 @@ macOS 27 上，输入法图标跟随折叠箭头。按住 ⌘ 拖到箭头左侧
 
 | 功能 | 使用方式 |
 | --- | --- |
-| 音乐与歌词 | QQ 音乐播放卡片与歌词页均保留随机、单曲循环和列表循环。可微调歌词时间。只有逐行时间戳时，逐字进度为估算值。当前主分支还可以为正在播放的歌曲导入增强 LRC 或明文 QRC，按字词时间戳高亮。选择仅在本次运行有效。公开版 v1.3.6 安装包未包含导入功能。 |
+| 音乐与歌词 | QQ 音乐播放卡片与歌词页均保留随机、单曲循环和列表循环。可微调歌词时间。只有逐行时间戳时，逐字进度为估算值。为当前歌曲导入带字词时间戳的增强 LRC 或明文 QRC，可按实际时间高亮。导入只在本次运行期间有效。 |
 | 日历 | 在月历中选择日期查看系统日程，授权完成或日程变化后刷新。 |
 | 卡片布局 | 天气、日历、音乐、系统监控、用量和截录屏使用紧凑布局。翻译与终端共用更高的操作区域。可在设置中选择显示哪些工具。 |
 | 主题 | 默认使用杏花背景，可切换内置主题，选择颜色或本地图片，分别调整压暗程度和透明度。 |
