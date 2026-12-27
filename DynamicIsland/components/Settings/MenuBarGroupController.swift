@@ -1,4 +1,4 @@
-// Modified for Dynamic Island for Mac 1.3.5, 2026-12-28. See NOTICE.
+// Modified for Dynamic Island for Mac 1.3.6, 2026-12-28. See NOTICE.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 import ApplicationServices
@@ -56,6 +56,7 @@ final class MenuBarGroupController: NSObject, NSMenuDelegate {
         }
         store.onUpdate = { [weak self] in self?.reconcile() }
         reconcile()
+        fold.resumeAfterUpdate()
         if store.config.enabled && store.config.showOnLaunch {
             DispatchQueue.main.async { self.settings() }
         }
@@ -211,7 +212,13 @@ final class MenuBarGroupController: NSObject, NSMenuDelegate {
             let visible = state.visibility != .hide && !foldedItems.contains(id)
             if visible && (old == nil || old?.visibility == .hide) { appeared = true }
             if item.isVisible != visible { item.isVisible = visible }
-            button.image = MenuBadgeArt.draw(node, state: state, config: config)
+            let icon = MenuBadgeArt.draw(node, state: state, config: config)
+            // Keep the existing 33 pt pitch at standard size. The extra six
+            // drawing points come out of the padding, not the adjacent slot.
+            let length = icon.size.width + 10
+            if item.length != length { item.length = length }
+            button.imageScaling = .scaleNone
+            button.image = icon
             button.alphaValue = state.visibility == .dim ? 0.38 : 1
             button.wantsLayer = true
             button.layer?.removeAnimation(forKey: "menuAttention")

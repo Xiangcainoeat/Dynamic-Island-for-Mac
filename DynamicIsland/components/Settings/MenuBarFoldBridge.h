@@ -1,4 +1,4 @@
-// Modified for Dynamic Island for Mac 1.3.5, 2026-12-28. See NOTICE.
+// Modified for Dynamic Island for Mac 1.3.6, 2026-12-28. See NOTICE.
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #import <Foundation/Foundation.h>
@@ -21,7 +21,7 @@ NS_ASSUME_NONNULL_BEGIN
 static inline void AtollReleaseBar(id _Nullable session) {
     @try { [(id<AtollBarSession>)session invalidate]; } @catch (NSException *ignored) {}
 }
-static inline void AtollRequestBar(NSArray<NSString *> * _Nonnull keep,
+static inline void AtollRequestBar(NSArray<NSString *> * _Nonnull keep, BOOL keepInput,
                                     void (^ _Nonnull result)(id _Nullable)) {
     static void *library;
     static dispatch_once_t once;
@@ -39,7 +39,14 @@ static inline void AtollRequestBar(NSArray<NSString *> * _Nonnull keep,
     }
     @try {
         NSMutableArray *system = [NSMutableArray array];
-        for (NSInteger n = 0; n < 64; ++n) [system addObject:@(n)];
+        // macOS 27 lists the input menu as both a system item (keyboard,
+        // raw value 4) and a bundle. Both must follow the same boundary.
+        // Do not assume the system item mapping on a future major release.
+        BOOL knownMapping = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion == 27;
+        for (NSInteger n = 0; n < 64; ++n) {
+            if (n == 4 && knownMapping && !keepInput) continue;
+            [system addObject:@(n)];
+        }
         id options = [(id<AtollBarConfiguration>)[config alloc] initWithAllowedSystemItems:system
                                                               allowedBundleIdentifiers:keep];
         id<AtollBarSession> token = [session new];

@@ -1,4 +1,4 @@
-// Modified for Dynamic Island for Mac 1.3.5, 2026-12-28. See NOTICE.
+// Modified for Dynamic Island for Mac 1.3.6, 2026-12-28. See NOTICE.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import AppKit
 import ApplicationServices
@@ -17,9 +17,10 @@ struct MenuBarBoundary: Equatable {
         case keep([String], mainMenuOnRight: Bool), unknownRight, retry
     }
 
+    static let inputHost = "com.apple.TextInputMenuAgent"
     static let systemHosts: Set<String> = [
         "com.apple.MenuBarAgent", "com.apple.controlcenter", "com.apple.systemuiserver",
-        "com.apple.TextInputMenuAgent", "com.apple.WindowManager"
+        "com.apple.WindowManager"
     ]
 
     struct VisibleSide {
@@ -109,7 +110,9 @@ struct MenuBarBoundary: Equatable {
             }
             let id = knownIDs[pid] ?? NSRunningApplication(processIdentifier:pid)?.bundleIdentifier
             if let id { knownIDs[pid] = id }
-            if let id, Self.systemHosts.contains(id) {
+            if id == Self.inputHost {
+                visible.add(id)
+            } else if let id, Self.systemHosts.contains(id) {
                 sawSystem = true
             } else {
                 guard Self.isStatusItem(item) else { continue }
@@ -192,6 +195,8 @@ struct MenuBarReorder {
     private var mouseMonitors: [Any] = []
     private var settlement: Task<Void, Never>?
     private var allowed: [String] = []
+    private var lastDivider: CGFloat?
+    private var driftTicks = 0
 
     private func watchReorders() {
         guard reorderTimer == nil else { return }
@@ -215,7 +220,16 @@ struct MenuBarReorder {
 
     private func sampleReorder() {
         let pressed = NSEvent.pressedMouseButtons & 1 != 0
-        guard reorderTimer != nil, reorder.active || (pressed && NSEvent.modifierFlags.contains(.command)) else { return }
+        guard reorderTimer != nil else { return }
+        // macOS can finish a reorder entirely in MenuBarAgent, with no
+        // mouse-up delivered to the client. Detect a stable divider shift
+        // locally; only rescan the bar after it stops moving.
+        if folded && !busy && !pressed && !reorder.active, let lastDivider,
+           let current = frame(arrow)?.midX, abs(current - lastDivider) >= 2 {
+            driftTicks += 1
+            if driftTicks == 3 { settleReorder() }
+        } else { driftTicks = 0 }
+        guard reorder.active || (pressed && NSEvent.modifierFlags.contains(.command)) else { return }
         let point = NSEvent.mouseLocation
         let inBar = pressed && NSScreen.screens.contains { screen in
             let top = screen.frame.maxY
@@ -232,6 +246,7 @@ struct MenuBarReorder {
             busy = false
             paint()
         case .dropped:
+            lastDivider = nil
             settleReorder()
         }
     }
@@ -257,6 +272,26 @@ struct MenuBarReorder {
         mouseMonitors.forEach { NSEvent.removeMonitor($0) }
         mouseMonitors.removeAll()
         reorder = MenuBarReorder()
+        lastDivider = nil
+        driftTicks = 0
+    }
+
+    // During an in-place update the launcher can hand off an already
+    // folded bar. Never change the user's stored setting on a normal launch.
+    func resumeAfterUpdate() {
+        guard enabled, master, Self.native, CommandLine.arguments.contains("--resume-folded-menu") else { return }
+        let ticket = generation
+        Task { [weak self] in
+            for _ in 0..<6 {
+                try? await Task.sleep(for: .milliseconds(450))
+                guard let self, self.generation == ticket, self.enabled, self.master,
+                      self.capture.isEmpty, !self.busy, !self.folded else { return }
+                if self.boundary() != nil, NSEvent.pressedMouseButtons == 0 {
+                    self.toggle()
+                    return
+                }
+            }
+        }
     }
 
     func setEnabled(_ flag: Bool) {
@@ -448,10 +483,11 @@ struct MenuBarReorder {
                     busy = false
                     hidesMainMenu = !mainOnRight
                     onFoldBoundary?(region.divider)
+                    lastDivider = region.divider
                     paint()
                     return
                 }
-                AtollRequestBar(apps) { [weak self] handle in
+                AtollRequestBar(apps, apps.contains(MenuBarBoundary.inputHost)) { [weak self] handle in
                     MainActor.assumeIsolated {
                         guard let self, self.generation == ticket, self.busy else {
                             AtollReleaseBar(handle)
@@ -464,6 +500,7 @@ struct MenuBarReorder {
                         let previous = self.token
                         self.token = handle as AnyObject
                         self.allowed = apps
+                        self.lastDivider = region.divider
                         if let previous { AtollReleaseBar(previous) }
                         self.hidesMainMenu = !mainOnRight
                         self.onFoldBoundary?(region.divider)

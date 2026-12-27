@@ -1,4 +1,4 @@
-// Modified for Dynamic Island for Mac 1.3.5, 2026-12-28. See NOTICE.
+// Modified for Dynamic Island for Mac 1.3.6, 2026-12-28. See NOTICE.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import AppKit
 import SwiftUI
@@ -48,6 +48,24 @@ enum MenuGroupGlyph: String, CaseIterable, Codable {
         case .games:    return ("游戏", "gamecontroller.fill")
         case .tools:    return ("工具", "wrench.and.screwdriver.fill")
         case .favorite: return ("收藏", "star.fill")
+        }
+    }
+
+    // Scale the silhouette without distorting its aspect ratio. Offsets
+    // are AppKit points at the standard size (positive is upwards).
+    var opticalFit: (scale: CGFloat, rise: CGFloat) {
+        switch self {
+        case .browser:  return (1.00,  0)
+        case .games:    return (1.225, 0)
+        case .agent:    return (1.00,  1)
+        case .chat:     return (1.10, -0.5)
+        case .work:     return (1.05,  0.5)
+        case .code:     return (1.16,  0)
+        case .media:    return (1.08,  0)
+        case .reading:  return (1.06,  0)
+        case .design:   return (1.05,  0.5)
+        case .tools:    return (1.06,  0)
+        case .favorite: return (1.05,  0)
         }
     }
 
@@ -161,6 +179,14 @@ struct MenuAppGroup: Codable, Identifiable, Equatable {
     var original = false
     var adaptive = true
     var size: MenuIconSize?
+    // Optional for backwards compatibility. A half-point is one Retina pixel.
+    var customScalePercent: Int?
+    var customRiseSteps: Int?
+
+    mutating func resetPlacement() {
+        customScalePercent = nil
+        customRiseSteps = nil
+    }
     var badge: MenuBadgeStyle = .text
     var showCount = true
     var color: [Double]?

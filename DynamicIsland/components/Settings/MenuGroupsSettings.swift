@@ -1,4 +1,4 @@
-// Modified for Dynamic Island for Mac 1.3.5, 2026-12-28. See NOTICE.
+// Modified for Dynamic Island for Mac 1.3.6, 2026-12-28. See NOTICE.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 import UniformTypeIdentifiers
@@ -451,9 +451,12 @@ struct MenuGroupTile: View {
     let size: CGFloat
     var body: some View {
         let image = group.image
-        let side = image.isTemplate ? size * 0.76 : size
+        let layout = MenuIconPlacement(group, size: group.size ?? .normal, source: image.size)
+        let ratio = size / max(22, layout.slot)
         Image(nsImage: image).resizable().scaledToFit()
-            .frame(width: side, height: side).foregroundStyle(.primary)
+            .frame(width: layout.box.width * ratio, height: layout.box.height * ratio)
+            .foregroundStyle(.primary)
+            .offset(y: (11 - layout.box.midY) * ratio)
             .frame(width: size, height: size)
     }
 }
@@ -510,7 +513,7 @@ struct MenuGroupEditor: View {
                                     Spacer()
                                     Button { showIcons = true } label: {
                                         HStack {
-                                            Image(nsImage: item.image).resizable().scaledToFit().frame(width: 20, height: 18)
+                                            MenuGroupTile(group: item, size: 20)
                                             Image(systemName: "chevron.up.chevron.down").font(.caption2)
                                         }
                                     }.popover(isPresented: $showIcons) { iconPicker(node) }
@@ -530,6 +533,9 @@ struct MenuGroupEditor: View {
                                     MenuSettingSwitch(menuText("透明底单色图标"), isOn: node.adaptive)
                                 }
                             }.padding(13).menuCard()
+                            if item.customPNG != nil {
+                                MenuIconAdjustment(node: node, defaultSize: store.config.size)
+                            }
                             if !item.isShortcut { badgeSettings(node) }
                             if !item.isShortcut || item.trash {
                                 VStack(spacing: 10) {
@@ -645,7 +651,7 @@ struct MenuGroupEditor: View {
                 if !node.wrappedValue.isGroup {
                     Button(menuText("原始图标")) {
                         var item = node.wrappedValue
-                        item.customPNG = nil; item.original = true; item.adaptive = false
+                        item.resetPlacement(); item.customPNG = nil; item.original = true; item.adaptive = false
                         node.wrappedValue = item; showIcons = false
                     }
                 }
@@ -654,7 +660,7 @@ struct MenuGroupEditor: View {
                 ForEach(MenuGroupGlyph.allCases, id: \.self) { glyph in
                     Button {
                         var next = node.wrappedValue
-                        next.customPNG = nil; next.glyph = glyph; next.original = false
+                        next.resetPlacement(); next.customPNG = nil; next.glyph = glyph; next.original = false
                         node.wrappedValue = next; showIcons = false
                     } label: {
                         VStack(spacing: 5) {
@@ -680,8 +686,70 @@ struct MenuGroupEditor: View {
         if panel.runModal() == .OK, let url = panel.url {
             guard let png = MenuGroupGlyph.thumbnail(url) else { error = true; return }
             var next = node.wrappedValue
-            next.customPNG = png; next.adaptive = true
+            next.resetPlacement(); next.customPNG = png; next.adaptive = true
             node.wrappedValue = next
         }
+    }
+}
+
+private struct MenuIconAdjustment: View {
+    @Binding var node: MenuAppGroup
+    let defaultSize: MenuIconSize
+
+    private func preview(_ glyph: MenuGroupGlyph?) -> NSImage {
+        var sample = glyph.map { MenuAppGroup(name: "", glyph: $0) } ?? node
+        sample.size = node.size ?? defaultSize
+        return MenuBadgeArt.draw(sample, state: MenuItemStatus(count: 0, dot: false, running: false, visibility: .show),
+                                 config: MenuGroupsConfig())
+    }
+
+    var body: some View {
+        let size = node.size ?? defaultSize
+        let source = node.image.size
+        let layout = MenuIconPlacement(node, size: size, source: source)
+        let scale = Binding<Double>(get: { Double(layout.percent) }, set: { value in
+            var copy = node
+            copy.customScalePercent = Int(value.rounded())
+            copy.customRiseSteps = MenuIconPlacement(copy, size: size, source: source).steps
+            node = copy
+        })
+        let offset = Binding<Double>(get: { Double(layout.steps) }, set: { value in
+            node.customRiseSteps = Int(value.rounded())
+        })
+        let limit = Double(max(1, layout.maxSteps))
+        VStack(spacing: 10) {
+            HStack {
+                Text(menuText("图标微调")).fontWeight(.medium)
+                Spacer()
+                HStack(spacing: 10) {
+                    Image(nsImage: preview(.browser)).opacity(0.6)
+                    Image(nsImage: preview(nil))
+                    Image(nsImage: preview(.work)).opacity(0.6)
+                }.padding(.horizontal, 8).frame(height: 30)
+                    .background(.primary.opacity(0.06), in: Capsule())
+                    .accessibilityLabel(menuText("效果预览"))
+                Spacer()
+                Button(menuText("重置")) { node.resetPlacement() }
+                    .disabled(layout.percent == 100 && layout.steps == 0)
+            }
+            HStack {
+                Text(menuText("缩放")).frame(minWidth: 64, alignment: .leading)
+                Slider(value: scale, in: 60...Double(layout.maxPercent))
+                    .accessibilityLabel(menuText("缩放"))
+                Text(String(layout.percent) + "%").monospacedDigit().frame(width: 64, alignment: .trailing)
+            }
+            HStack {
+                Text(menuText("上下位置")).frame(minWidth: 64, alignment: .leading)
+                Slider(value: offset, in: -limit...limit)
+                    .disabled(layout.maxSteps == 0)
+                    .accessibilityLabel(menuText("上下位置"))
+                HStack(spacing: 3) {
+                    if layout.steps != 0 {
+                        Image(systemName: layout.steps > 0 ? "arrow.up" : "arrow.down")
+                        Text(String(format: "%.1f", Double(abs(layout.steps)) / 2) + " " + menuText("点"))
+                    } else { Text(menuText("居中")) }
+                }.monospacedDigit().frame(minWidth: 64, alignment: .trailing)
+            }
+        }.padding(13).menuCard()
     }
 }

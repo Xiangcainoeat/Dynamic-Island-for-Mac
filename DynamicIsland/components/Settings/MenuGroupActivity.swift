@@ -1,4 +1,4 @@
-// Modified for Dynamic Island for Mac 1.3.5, 2026-12-28. See NOTICE.
+// Modified for Dynamic Island for Mac 1.3.6, 2026-12-28. See NOTICE.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import ApplicationServices
 import AppKit
@@ -92,10 +92,40 @@ enum MenuDockBadges {
     }
 }
 
+struct MenuIconPlacement {
+    let box: NSRect
+    let slot: CGFloat
+    let percent: Int
+    let maxPercent: Int
+    let steps: Int
+    let maxSteps: Int
+
+    init(_ node: MenuAppGroup, size: MenuIconSize, source: NSSize) {
+        let side = size.points
+        slot = side + 6
+        let unit = side / max(1, source.width, source.height)
+        let height = max(0.01, source.height * unit)
+        maxPercent = min(130, Int((2200 / height).rounded(.down)))
+        percent = min(maxPercent, max(60, node.customScalePercent ?? 100))
+        let manual = node.customPNG != nil
+        let fit = node.glyph.opticalFit
+        let scale = manual ? CGFloat(percent) / 100 : node.original ? 1 : fit.scale
+        let w = source.width * unit * scale
+        let h = source.height * unit * scale
+        maxSteps = min(6, max(0, Int((22 - h + 0.0001).rounded(.down))))
+        let desired = manual ? node.customRiseSteps ?? 0 : node.original ? 0 :
+            Int((fit.rise * 2 * side / MenuIconSize.normal.points).rounded())
+        steps = min(maxSteps, max(-maxSteps, desired))
+        box = NSRect(x: (slot-w)/2, y: (22-h+CGFloat(steps))/2, width: w, height: h)
+    }
+}
+
 enum MenuBadgeArt {
     static func draw(_ node: MenuAppGroup, state: MenuItemStatus, config: MenuGroupsConfig) -> NSImage {
         let base = node.image
-        let side = (node.size ?? config.size).points
+        let layout = MenuIconPlacement(node, size: node.size ?? config.size, source: base.size)
+        let side = layout.slot
+        let box = layout.box
         let hasUnread = state.count > 0 || state.dot
         let number = state.count > 0 && node.showCount
         let style: MenuBadgeStyle = state.count == 0 && state.dot ? .dot : node.badge
@@ -105,9 +135,6 @@ enum MenuBadgeArt {
         let running = state.running && config.runningDot
         let highlight = node.highlight
         let image = NSImage(size: NSSize(width: side + width, height: 22), flipped: false) { _ in
-            let scale = side / max(1, base.size.width, base.size.height)
-            let w = base.size.width * scale, h = base.size.height * scale
-            let box = NSRect(x: (side-w)/2, y: (22-h)/2, width: w, height: h)
             base.draw(in: box)
             if base.isTemplate {
                 NSColor.labelColor.setFill()
@@ -115,7 +142,16 @@ enum MenuBadgeArt {
             }
             if running {
                 NSColor.labelColor.setFill()
-                NSBezierPath(ovalIn: NSRect(x: side/2-1.25, y: 0, width: 2.5, height: 2.5)).fill()
+                // At large sizes the bottom edge may meet the icon. Clear a
+                // fine outline around the indicator without moving the image.
+                let mark = NSRect(x: side/2-1.25, y: 0, width: 2.5, height: 2.5)
+                if box.minY < 3 {
+                    NSGraphicsContext.saveGraphicsState()
+                    NSGraphicsContext.current?.cgContext.setBlendMode(.clear)
+                    NSBezierPath(ovalIn: mark.insetBy(dx: -0.5, dy: -0.5)).fill()
+                    NSGraphicsContext.restoreGraphicsState()
+                }
+                NSBezierPath(ovalIn: mark).fill()
             }
             if !hasUnread { return true }
             let color = highlight ?? (style == .circle ? .systemRed : .labelColor)

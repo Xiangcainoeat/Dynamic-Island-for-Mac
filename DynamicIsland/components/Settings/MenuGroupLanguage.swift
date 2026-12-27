@@ -1,4 +1,4 @@
-// Modified for Dynamic Island for Mac 1.3.5, 2026-12-28. See NOTICE.
+// Modified for Dynamic Island for Mac 1.3.6, 2026-12-28. See NOTICE.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 
@@ -147,6 +147,12 @@ enum MenuGroupLanguage: String, CaseIterable, Codable {
 无法使用该图标|Invalid icon|Ungültiges Symbol|無効なアイコン|잘못된 아이콘
 请选择有效的 SVG、PNG、JPEG、TIFF 或 ICNS 图像。|Choose an SVG, PNG, JPEG, TIFF or ICNS image.|SVG, PNG, JPEG, TIFF oder ICNS auswählen.|SVG、PNG、JPEG、TIFF または ICNS を選択してください。|SVG, PNG, JPEG, TIFF 또는 ICNS를 선택하세요.
 角标样式|Badge style|Kennzeichenstil|バッジスタイル|배지 스타일
+图标微调|Fine-tune icon|Symbol anpassen|アイコン微調整|아이콘 조정
+缩放|Scale|Größe|倍率|크기
+上下位置|Vertical offset|Höhe|上下位置|세로 위치
+居中|Center|Mitte|中央|가운데
+点|pt|pt|pt|pt
+重置|Reset|Zurücksetzen|リセット|재설정
 效果预览|Preview|Vorschau|プレビュー|미리보기
 显示未读数量|Show unread count|Anzahl anzeigen|未読数を表示|읽지 않은 개수 표시
 强调色|Highlight color|Akzentfarbe|強調色|강조 색상

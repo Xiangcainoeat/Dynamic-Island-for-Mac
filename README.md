@@ -6,13 +6,13 @@
 
 在 Mac 屏幕顶部查词、听发音、翻剪贴板、看天气，也能从同一个地方开始录屏。
 
-**[下载 Mac 安装包 · v1.3.5 · Apple 芯片](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.3.5/Dynamic-Island-for-Mac-1.3.5-arm64.dmg)**　[发布说明与校验文件](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.3.5)
+**[下载 Mac 安装包 · v1.3.6 · Apple 芯片](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.3.6/Dynamic-Island-for-Mac-1.3.6-arm64.dmg)**　[发布说明与校验文件](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.3.6)
 
 ![在杏花主题的灵动岛中点击 know，查看一行释义和英美发音](docs/screenshots/translation.png)
 
 </div>
 
-基于 **Atoll Local 1.3.5** 的独立二次开发版，上游为 [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll)。采用 SwiftUI 和 AppKit，界面为简体中文。适用于 Apple 芯片 Mac，要求 macOS 15 或更高版本。
+基于 **Atoll Local 1.3.6** 的独立二次开发版，上游为 [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll)。采用 SwiftUI 和 AppKit，界面为简体中文。适用于 Apple 芯片 Mac，要求 macOS 15 或更高版本。
 
 ## 下载安装
 
@@ -29,6 +29,14 @@
 - **固定到菜单栏** 让分组一直可用。未固定的应用分组在最后一个应用退出后隐藏，任意成员重新启动后恢复。关闭窗口时，应用可能还在运行。
 - **折叠图标** 开启后，按住 ⌘ 将图标拖到箭头左侧，点箭头展开或收起。macOS 27 会在松手后重新计算位置。较早系统使用分隔线，请把图标拖到分隔线左侧。
 - **外观** 提供聊天、浏览器、影音等 11 个透明底图标，也支持上传图片。可启用未读角标、运行圆点和自定义颜色。
+
+### 图标微调
+
+打开分组旁的 ⓘ，上传图标后可单独调节大小和上下位置。预览中，左右两枚图标用来对齐中间的自定义图标。点「重置」只还原这枚图标的缩放和位置。内置图标针对不同形状分别校准，保留原始宽高比。
+
+![浏览器、游戏、机器人、聊天与办公图标调整前后对照](docs/screenshots/menu-icons.png)
+
+macOS 27 上，输入法图标跟随折叠箭头。按住 ⌘ 拖到箭头左侧可随其他图标收起，放在右侧则保持显示。折叠不切换输入法。
 
 ![菜单栏分组设置示例，包含悬停延迟、折叠和分组列表](docs/screenshots/menu-groups.png)
 
