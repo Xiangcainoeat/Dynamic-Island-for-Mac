@@ -35,6 +35,10 @@ enum MenuGroupLanguage: String, CaseIterable, Codable {
 仅在系统菜单栏显示，关闭后保留配置|Menu bar only. Turning off keeps your setup.|Nur Menüleiste. Einstellungen bleiben erhalten.|メニューバーのみに表示。オフでも設定を保持します。|메뉴 막대에만 표시되며 꺼도 설정이 유지됩니다.
 折叠菜单栏图标|Fold menu bar icons|Menüleistensymbole einklappen|メニューバーのアイコンを折りたたむ|메뉴 막대 아이콘 접기
 二级折叠|Two-level folding|Zweistufig einklappen|2 段階で折りたたむ|2단계 접기
+一级自动收起|Auto-hide favorites|Häufige automatisch ausblenden|よく使う項目を自動的に隠す|자주 쓰는 아이콘 자동 숨기기
+自动收起|Auto-hide icons|Symbole automatisch ausblenden|アイコンを自動的に隠す|아이콘 자동 숨기기
+仅常用区自动收起。展开全部后保持显示。|Only favorites hide automatically. Showing all icons keeps them visible.|Nur häufige Symbole werden automatisch ausgeblendet. Wenn alle eingeblendet sind, bleiben sie sichtbar.|よく使う項目だけを自動で隠します。すべて表示すると開いたままになります。|자주 쓰는 아이콘만 자동으로 숨깁니다. 모두 펼치면 계속 표시됩니다.
+点箭头展开图标后开始计时。|The timer starts when you click the arrow to show the icons.|Die Zeit läuft, sobald du die Symbole über den Pfeil einblendest.|矢印をクリックしてアイコンを表示すると、タイマーが始まります。|화살표를 눌러 아이콘을 펼치면 타이머가 시작됩니다.
 常用|Favorites|Häufig|よく使う|자주 사용
 常驻|Pinned|Fixiert|常に表示|항상 표시
 二级|More|Weitere|その他|기타

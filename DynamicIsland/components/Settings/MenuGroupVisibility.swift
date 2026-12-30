@@ -285,6 +285,14 @@ enum MenuBarStage: Int {
     var separator: Self { self == .all ? .priority : .all }
 }
 
+enum MenuAutoHide {
+    static func seconds(_ value: Int?) -> Int { min(600, max(1, value ?? 10)) }
+
+    static func eligible(_ stage: MenuBarStage, twoLevels: Bool) -> Bool {
+        twoLevels ? stage == .priority : stage == .all
+    }
+}
+
 // The system owns physical order. Only cache membership so opening the first
 // section doesn't require briefly revealing the entire bar. Items added on a
 // closed bar stay secondary until explicitly placed in the priority section.
@@ -294,6 +302,10 @@ struct MenuTierMemory: Codable, Equatable {
     var deferred = Set<String>()
     // Optional for configurations saved before the order was pinned.
     var established: Bool? = nil
+    // Optional so the old two-level configuration can be migrated on the first
+    // observed layout. The old Classic item occupied the separator's slot.
+    var classicPinned: Bool? = nil
+    var classicUsesOldSlot: Bool? = nil
 
     mutating func learn(right: Set<String>, throughFirst: Set<String>,
                         mainRight: Bool, mainThroughFirst: Bool, deliberate: Bool) {
@@ -320,6 +332,9 @@ struct MenuTierMemory: Codable, Equatable {
 }
 
 struct MenuFoldLayout {
+    // These positions and the divider must come from the same pre-filter layout.
+    // Applying a system filter can move every item before its callback arrives.
+    let groupPositions: [UUID: CGFloat]
     let stage: MenuBarStage
     let arrow: CGFloat
     let line: CGFloat?
@@ -333,6 +348,10 @@ struct MenuFoldLayout {
     @Published private(set) var enabled = UserDefaults.standard.bool(forKey:key)
     private static let twoKey = key + ".twoLevels"
     private static let memoryKey = key + ".sections"
+    private static let durationKey = key + ".autoHideSeconds"
+    @Published private(set) var autoHideSeconds = MenuAutoHide.seconds(UserDefaults.standard.object(forKey: durationKey) as? Int)
+    private var hideTask: Task<Void, Never>?
+    private var timedOpening = false
     @Published private(set) var twoLevels = native && UserDefaults.standard.object(forKey:twoKey) as? Bool != false
     @Published private(set) var stage = MenuBarStage.all
     var folded: Bool { stage == .closed }
@@ -344,6 +363,7 @@ struct MenuFoldLayout {
     private var rightSide = Set<String>()
     private var dragged = false
     private var dragStart: CGPoint?
+    private var draggedNativeClassic = false
     var arrowTitle: String { folded ? (twoLevels ? "展开常用图标" : "展开图标") : "收起图标" }
     var lineTitle: String { stage == .all ? "只看常用图标" : "展开全部图标" }
     private var revealTask: Task<Void, Never>?
@@ -354,6 +374,7 @@ struct MenuFoldLayout {
     // The native allow-list works per bundle. Fold our own items separately,
     // without ever changing the stored preference for the main app menu.
     @Published private(set) var hidesMainMenu = false
+    var groupPositions: (() -> [UUID: CGFloat])?
     var onFoldBoundary: ((MenuFoldLayout?) -> Void)?
     private var master = false
     private var arrow: NSStatusItem?
@@ -361,6 +382,7 @@ struct MenuFoldLayout {
     private var classicSlot: NSStatusItem?
     private var classicTarget: ClassicStatus?
     private var classicWatch: Task<Void,Never>?
+    private var forwardingClassic = false
     private var token: AnyObject?
     private var generation = 0
     private var request: Task<Void,Never>?
@@ -374,6 +396,52 @@ struct MenuFoldLayout {
     private var allowed: [String] = []
     private var lastDivider: CGFloat?
     private var driftTicks = 0
+
+    func setAutoHideSeconds(_ seconds: Int) {
+        let value = MenuAutoHide.seconds(seconds)
+        guard value != autoHideSeconds else { return }
+        autoHideSeconds = value
+        UserDefaults.standard.set(value, forKey: Self.durationKey)
+        if timedOpening { startAutoHide(temporary:stage == .all) }
+    }
+
+    private func stopAutoHide() {
+        hideTask?.cancel()
+        hideTask = nil
+        timedOpening = false
+    }
+
+    // A timer belongs to the opening, not to an individual asynchronous
+    // measurement. A failed scan or interrupted animation must not consume it.
+    private func startAutoHide(temporary: Bool = false) {
+        stopAutoHide()
+        guard enabled, master, temporary || MenuAutoHide.eligible(stage, twoLevels: twoLevels) else { return }
+        timedOpening = true
+        let seconds = autoHideSeconds
+        hideTask = Task { [weak self] in
+            var delay = Duration.seconds(seconds)
+            var retry = 0
+            while !Task.isCancelled {
+                do { try await Task.sleep(for:delay) } catch { return }
+                guard let self, !Task.isCancelled, self.enabled, self.master, self.timedOpening,
+                      !self.folded else { return }
+                if self.busy || self.reorder.active || NSEvent.pressedMouseButtons != 0 {
+                    delay = .milliseconds(200)
+                    continue
+                }
+                // Keep the working restriction until the replacement succeeds.
+                // A hidden menu bar or a transient AX failure may outlast a scan.
+                self.transition(to:.closed, retries:0, refresh:true)
+                retry = min(4, retry + 1)
+                delay = .milliseconds(250 << retry)
+            }
+        }
+    }
+
+    private func revealTemporarily() {
+        expand()
+        if enabled && master { startAutoHide(temporary:true) }
+    }
 
     private func watchReorders() {
         guard reorderTimer == nil else { return }
@@ -397,7 +465,7 @@ struct MenuFoldLayout {
 
     private func sampleReorder() {
         let pressed = NSEvent.pressedMouseButtons & 1 != 0
-        guard reorderTimer != nil else { return }
+        guard reorderTimer != nil, !forwardingClassic else { return }
         // macOS can finish a reorder entirely in MenuBarAgent, with no
         // mouse-up delivered to the client. Detect a stable divider shift
         // locally; only rescan the bar after it stops moving. Replacing a
@@ -418,8 +486,11 @@ struct MenuFoldLayout {
         switch reorder.sample(pressed: pressed, command: NSEvent.modifierFlags.contains(.command), inBar: inBar) {
         case .none: break
         case .began:
+            hideTask?.cancel()
+            hideTask = nil
             revealTask?.cancel()
             dragStart = point
+            draggedNativeClassic = stage == .all && ClassicStatus.hit(at: point)
             // The previous verification must never undo a new user drag.
             generation += 1
             request?.cancel()
@@ -431,6 +502,7 @@ struct MenuFoldLayout {
             dragStart = nil
             lastDivider = nil
             settleReorder()
+            if timedOpening { startAutoHide(temporary:stage == .all) }
         }
     }
 
@@ -458,13 +530,17 @@ struct MenuFoldLayout {
         lastDivider = nil
         dragged = false
         dragStart = nil
+        draggedNativeClassic = false
         driftTicks = 0
     }
 
     // During an in-place update the launcher can hand off an already
     // folded bar. Never change the user's stored setting on a normal launch.
     func resumeAfterUpdate() {
-        guard enabled, master, Self.native, CommandLine.arguments.contains("--resume-folded-menu") else { return }
+        guard enabled, master else { return }
+        // A normal launch is not an explicit "show all" gesture.
+        startAutoHide(temporary:true)
+        guard Self.native, CommandLine.arguments.contains("--resume-folded-menu") else { return }
         let ticket = generation
         Task { [weak self] in
             for _ in 0..<6 {
@@ -484,6 +560,7 @@ struct MenuFoldLayout {
         expand()
         twoLevels = flag
         UserDefaults.standard.set(flag,forKey:Self.twoKey)
+        startAutoHide(temporary:true)
         configureSeparator()
         paint()
     }
@@ -511,9 +588,15 @@ struct MenuFoldLayout {
             if !restricted { stopWatching() }
             return
         }
+        let name: NSStatusItem.AutosaveName = memory.classicUsesOldSlot == true
+            ? "AtollPrioritySeparatorV2" : "AtollPrioritySeparator"
+        if let current = spacer, current.autosaveName != name {
+            NSStatusBar.system.removeStatusItem(current)
+            spacer = nil
+        }
         if spacer == nil {
             let line = NSStatusBar.system.statusItem(withLength: 8)
-            line.autosaveName = "AtollPrioritySeparator"
+            line.autosaveName = name
             styleSeparator(line)
             spacer = line
         }
@@ -521,51 +604,106 @@ struct MenuFoldLayout {
         watchReorders()
     }
 
-    // Use the saved separator position for Classic and put a temporary
-    // separator immediately to its left. Neither the saved position nor
-    // other apps' status items need to be moved or recreated.
+    // The Classic proxy has its own persistent status item. Never convert a
+    // dragged icon back into a separator when collapsing either tier.
     private func setClassic(_ target: ClassicStatus?) {
         guard target !== classicTarget else { return }
-        if let target, let line = spacer {
-            if classicSlot == nil {
-                classicSlot = line
-                let temporary = NSStatusBar.system.statusItem(withLength:8)
-                styleSeparator(temporary)
-                spacer = temporary
+        if let target {
+            let item: NSStatusItem
+            if let classicSlot { item = classicSlot }
+            else {
+                item = NSStatusBar.system.statusItem(withLength: 18)
+                item.autosaveName = memory.classicUsesOldSlot == true
+                    ? "AtollPrioritySeparator" : "AtollClassicProxy"
+                classicSlot = item
             }
-            classicSlot?.length = 18
-            classicSlot?.button?.action = nil
-            classicSlot?.button?.target = nil
-            classicSlot?.button?.image = target.image
-            classicSlot?.button?.toolTip = ClassicStatus.title
-            classicSlot?.button?.setAccessibilityLabel(ClassicStatus.title)
-            classicSlot?.menu = target.makeMenu()
-        } else if let original = classicSlot {
-            if let spacer { NSStatusBar.system.removeStatusItem(spacer) }
-            styleSeparator(original)
-            spacer = original
+            if !item.isVisible { item.isVisible = true }
+            item.button?.image = target.image
+            item.button?.toolTip = ClassicStatus.title
+            item.button?.setAccessibilityLabel(ClassicStatus.title)
+            item.button?.target = self
+            item.button?.action = #selector(classicClicked)
+            item.button?.sendAction(on:[.leftMouseUp,.rightMouseUp])
+        } else if let item = classicSlot {
+            item.menu = nil
+            NSStatusBar.system.removeStatusItem(item)
             classicSlot = nil
         }
         classicTarget = target
-        paint()
+    }
+
+    @objc private func classicClicked() {
+        guard let target = classicTarget, restricted, !busy, !reorder.active,
+              NSApp.currentEvent?.modifierFlags.contains(.command) != true else { return }
+        let event = NSApp.currentEvent
+        let rightButton = event?.type == .rightMouseUp || event?.type == .rightMouseDown
+        let rightClick = rightButton || event?.modifierFlags.contains(.control) == true
+        if !rightClick && target.openChatBar() { return }
+
+        // The helper has no bundle ID. Release just our current assertion so
+        // macOS can host the real item. Keep both the tier and its deadline.
+        guard token != nil else { return }
+        cancelPending()
+        let ticket = generation
+        busy = true
+        forwardingClassic = true
+        request = Task { [weak self] in
+            let ready = await ClassicStatus.finishedClick(rightClick:rightButton)
+            guard !Task.isCancelled, let self, self.generation == ticket else { return }
+            guard ready, let current = self.token else {
+                self.retainStage()
+                return
+            }
+            self.classicWatch?.cancel()
+            self.setClassic(nil)
+            self.token = nil
+            AtollReleaseBar(current)
+            _ = await target.clickNativeItem(rightClick:rightClick)
+            guard !Task.isCancelled, self.generation == ticket else { return }
+            let apps = self.allowed
+            self.timeout = Task { [weak self] in
+                try? await Task.sleep(for:.seconds(4))
+                guard !Task.isCancelled, let self, self.generation == ticket, self.busy else { return }
+                self.revealTemporarily()
+            }
+            AtollRequestBar(apps, apps.contains(MenuBarBoundary.inputHost)) { [weak self] handle in
+                MainActor.assumeIsolated {
+                    guard let self, self.generation == ticket, self.forwardingClassic else {
+                        AtollReleaseBar(handle)
+                        return
+                    }
+                    self.timeout?.cancel()
+                    guard let handle else { return self.revealTemporarily() }
+                    self.token = handle as AnyObject
+                    self.forwardingClassic = false
+                    self.busy = false
+                    self.updateClassic()
+                    self.paint()
+                }
+            }
+        }
     }
 
     private func updateClassic() {
         classicWatch?.cancel()
         classicWatch = nil
-        guard stage == .priority, twoLevels, spacer != nil,
-              ClassicStatus.requested(first:memory.first,right:rightSide) else {
+        guard restricted, ClassicStatus.requested(stage:stage, first:memory.first,
+                    right:rightSide, pinned:memory.classicPinned == true) else {
             setClassic(nil)
             return
         }
         classicWatch = Task { [weak self] in
-            var delay = 110
+            // The menu bar can retire the native item ~0.8 s after it
+            // acknowledges the fold. Recheck during that handoff only.
+            let settlingUntil = ContinuousClock.now + .milliseconds(1600)
+            var delay = 75
             while !Task.isCancelled {
                 try? await Task.sleep(for:.milliseconds(delay))
-                guard !Task.isCancelled, let self, self.stage == .priority else { return }
-                delay = delay == 110 ? 350 : 2000
-                if self.busy || self.reorder.active || NSEvent.pressedMouseButtons != 0 { continue }
-                self.setClassic(ClassicStatus.replacement(reusing:self.classicTarget))
+                guard !Task.isCancelled, let self, self.restricted else { return }
+                if !self.busy && !self.reorder.active && NSEvent.pressedMouseButtons == 0 {
+                    self.setClassic(ClassicStatus.replacement(reusing:self.classicTarget))
+                }
+                delay = self.classicTarget == nil && ContinuousClock.now < settlingUntil ? 75 : 2000
             }
         }
     }
@@ -579,6 +717,7 @@ struct MenuFoldLayout {
         enabled = flag
         UserDefaults.standard.set(flag,forKey:Self.key)
         update(groupsEnabled:master)
+        if flag && stage == .all { startAutoHide(temporary:true) }
     }
 
     func update(groupsEnabled: Bool) {
@@ -604,7 +743,10 @@ struct MenuFoldLayout {
                 .map { _ in NSScreen.screens.map(\.frame) }
                 .prepend(NSScreen.screens.map(\.frame))
                 .removeDuplicates().dropFirst()
-                .sink { [weak self] _ in self?.expand() }.store(in:&subscriptions)
+                .sink { [weak self] _ in
+                    guard let self, self.restricted || self.timedOpening else { return }
+                    self.revealTemporarily()
+                }.store(in:&subscriptions)
             if Self.native {
                 let privacy = PrivacyIndicatorManager.shared
                 Publishers.CombineLatest3(privacy.$microphoneActive, privacy.$cameraActive, privacy.$screenRecordingActive)
@@ -617,7 +759,7 @@ struct MenuFoldLayout {
                         self.capture = state
                         if !state.contains(.screen) { self.screenNotice?.cancel() }
                         if self.restricted && !started.intersection([.microphone, .camera]).isEmpty {
-                            self.expand()
+                            self.revealTemporarily()
                         } else {
                             self.paint()
                             // Single-frame screenshots also register as screen sharing.
@@ -626,7 +768,7 @@ struct MenuFoldLayout {
                                 self.screenNotice = Task { [weak self] in
                                     try? await Task.sleep(for:.milliseconds(900))
                                     guard !Task.isCancelled, let self, self.restricted, self.capture.contains(.screen) else { return }
-                                    self.expand()
+                                    self.revealTemporarily()
                                 }
                             }
                         }
@@ -714,6 +856,7 @@ struct MenuFoldLayout {
 
     func toggle() {
         guard enabled, master else { return }
+        if forwardingClassic { return }
         if busy && goal != stage {
             // A second press while the close glyph is still showing repeats
             // the same request. Never release a pending collapse.
@@ -725,11 +868,13 @@ struct MenuFoldLayout {
                 return
             }
         }
-        transition(to:stage.arrow(twoLevels:twoLevels))
+        let next = stage.arrow(twoLevels:twoLevels)
+        transition(to:next)
+        if !twoLevels && next == .all { startAutoHide() }
     }
 
     func toggleSecondary() {
-        guard enabled, master, twoLevels else { return }
+        guard enabled, master, twoLevels, !forwardingClassic else { return }
         if busy && goal != stage { return }
         if stage != .all { showAll(); return }
         transition(to:.priority)
@@ -765,6 +910,7 @@ struct MenuFoldLayout {
     }
 
     private func cancelPending() {
+        forwardingClassic = false
         revealTask?.cancel()
         generation += 1
         request?.cancel()
@@ -804,15 +950,18 @@ struct MenuFoldLayout {
     private func transition(to next: MenuBarStage, retries: Int = 2, refresh: Bool = false) {
         guard master, enabled else { return }
         if next == .all && !refresh { expand(); return }
+        let refresh = refresh || (next == .closed && timedOpening)
         cancelPending()
         notice = nil
         goal = next
         if !Self.native {
             guard let spacer, let line = frame(spacer), let anchor = frame(arrow), line.midX < anchor.midX else {
+                if refresh { return retainStage() }
                 return fail("按住 ⌘，把分隔线拖到箭头左侧。")
             }
             spacer.length = min(9990,(NSScreen.screens.map(\.frame.width).max() ?? 2048) + 256)
             stage = .closed
+            stopAutoHide()
             paint()
             return
         }
@@ -855,11 +1004,40 @@ struct MenuFoldLayout {
                 if refresh { return self.retainStage() }
                 return self.fail("菜单栏位置已变动，请重试。")
             }
-            let right = Set(pinned)
             let wasDragged = self.dragged
+            // A read of an already restricted bar can miss a helper or an
+            // overflowed icon. Such a read must never shrink the allow-list.
+            // A completed drag or a full, unobstructed scan can change sides.
+            var right = Set(pinned)
+            if !wasDragged && (self.restricted || sample.anchor.overflow) {
+                right.formUnion(self.rightSide)
+            }
+            let positions = self.groupPositions?() ?? [:]
             self.dragged = false
             var saved = self.memory
             var learnedLine: CGFloat?
+            let divider = sample.anchor.divider
+            let proxyX = self.frame(self.classicSlot)?.midX
+            let nativeOnRight = Set(pinned).contains(ClassicStatus.helper)
+            if !sample.anchor.overflow {
+                // Earlier builds reused AtollPrioritySeparator for Classic. A
+                // separator to the right of the arrow is precisely the stored
+                // position of a proxy dragged out of the favorites section.
+                if saved.classicUsesOldSlot == nil, self.twoLevels,
+                   self.stage == .all, let old = self.frame(self.spacer) {
+                    let migrated = old.midX > divider && saved.first.contains(ClassicStatus.helper)
+                    saved.classicUsesOldSlot = migrated
+                    if migrated { saved.classicPinned = true }
+                }
+                if nativeOnRight {
+                    saved.classicPinned = true
+                } else if let proxyX, wasDragged || proxyX > divider {
+                    saved.classicPinned = proxyX > divider
+                } else if self.stage == .all && wasDragged && self.draggedNativeClassic {
+                    saved.classicPinned = false
+                }
+            }
+            self.draggedNativeClassic = false
             // Opening the OS overflow and switching stages repositions
             // unrelated items. Those moves are not a user reorder.
             if learn, let line,
@@ -868,12 +1046,20 @@ struct MenuFoldLayout {
                 var first = Set(throughFirst)
                 // An Atoll-owned substitute cannot appear in a native owner
                 // scan. A drag of a neighbouring icon must not evict Classic.
-                if self.classicSlot != nil { first.formUnion(ClassicStatus.owners) }
+                if self.classicSlot != nil && saved.classicPinned != true,
+                   let proxyX, proxyX > line.divider { first.formUnion(ClassicStatus.owners) }
                 saved.learn(right:right,throughFirst:first,mainRight:mainRight,
                             mainThroughFirst:throughMain,deliberate:wasDragged)
                 learnedLine = line.divider
             } else if self.twoLevels && self.folded && wasDragged {
                 saved.movedWhileClosed(previous:self.rightSide,right:right)
+            }
+            if saved.classicPinned == true {
+                saved.first.subtract(ClassicStatus.owners)
+                saved.deferred.subtract(ClassicStatus.owners)
+            } else if wasDragged, let proxyX, proxyX < divider, self.twoLevels,
+                      let line, proxyX > line.divider {
+                saved.first.formUnion(ClassicStatus.owners)
             }
             if saved != self.memory {
                 self.memory = saved
@@ -882,7 +1068,7 @@ struct MenuFoldLayout {
             if next == .all {
                 self.rightSide = right
                 if let learnedLine {
-                    self.onFoldBoundary?(MenuFoldLayout(stage:.all,arrow:sample.anchor.divider,
+                    self.onFoldBoundary?(MenuFoldLayout(groupPositions:positions,stage:.all,arrow:sample.anchor.divider,
                                                         line:learnedLine,learn:true))
                 }
                 self.timeout?.cancel()
@@ -892,7 +1078,7 @@ struct MenuFoldLayout {
             }
             let apps = saved.visible(next,right:right)
             let showMain = mainRight || (next == .priority && saved.main)
-            let layout = MenuFoldLayout(stage:next,arrow:sample.anchor.divider,line:learnedLine,
+            let layout = MenuFoldLayout(groupPositions:positions,stage:next,arrow:sample.anchor.divider,line:learnedLine,
                                         learn:learnedLine != nil)
             if self.token != nil && self.allowed == apps {
                 self.rightSide = right
@@ -925,14 +1111,17 @@ struct MenuFoldLayout {
 
     private func apply(_ layout: MenuFoldLayout, showMain: Bool) {
         timeout?.cancel()
+        let openingFirst = layout.stage == .priority && stage != .priority
         stage = layout.stage
+        if folded { stopAutoHide() }
         lastDivider = frame(arrow)?.midX ?? layout.arrow
         hidesMainMenu = !showMain
         onFoldBoundary?(layout)
-        updateClassic()
         if twoLevels { configureSeparator() }
+        updateClassic()
         busy = false
         paint()
+        if openingFirst { startAutoHide() }
     }
 
     private func verify(_ pinned: Set<String>, ticket: Int) {
@@ -964,6 +1153,7 @@ struct MenuFoldLayout {
     }
 
     private func expand() {
+        stopAutoHide()
         cancelPending()
         screenNotice?.cancel()
         stopWatching()

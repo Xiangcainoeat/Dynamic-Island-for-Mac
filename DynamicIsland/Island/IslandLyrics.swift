@@ -17,10 +17,16 @@ import UniformTypeIdentifiers
     @Published private(set) var selections: [Track: [LyricLine]] = [:]
     @Published private(set) var failed: Track?
     @Published private(set) var choosing = false
+    @Published private(set) var reading = false
+    private var picker: NSOpenPanel?
     private var order: [Track] = []
 
     func toggle(for track: Track) {
-        guard !choosing else { return }
+        if let picker {
+            bringForward(picker)
+            return
+        }
+        guard !reading else { return }
         failed = nil
         if selections.removeValue(forKey: track) != nil {
             order.removeAll { $0 == track }
@@ -28,24 +34,48 @@ import UniformTypeIdentifiers
         }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = ["lrc", "elrc", "alrc", "qrc", "txt"].compactMap { UTType(filenameExtension: $0) }
+        panel.title = "选择本地逐字歌词"
+        panel.canChooseFiles = true
         panel.allowsMultipleSelection = false
+        panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+        panel.level = .floating
         panel.canChooseDirectories = false
         panel.message = "为「\(track.title)」选择带字词时间的增强 LRC 或明文 QRC（UTF-8，最多 1 MB）。仅本次运行有效。"
         panel.prompt = "使用歌词"
+        picker = panel
         choosing = true
-        panel.begin { [self] response in
-            guard response == .OK, let url = panel.url else { choosing = false; return }
+        NSApp.activate()
+        panel.begin { [weak self, weak panel] response in
+            guard let self, let panel, self.picker === panel else { return }
+            self.picker = nil
+            self.choosing = false
+            guard response == .OK, let url = panel.url else { return }
+            self.reading = true
             Task { @MainActor in
-                defer { choosing = false }
+                defer { self.reading = false }
                 let lines = await Task.detached(priority: .userInitiated) {
                     IslandLyricTimeline.readTimedFile(at: url)
                 }.value
-                guard let lines else { failed = track; return }
-                if order.count >= 8 { selections.removeValue(forKey: order.removeFirst()) }
-                order.append(track)
-                selections[track] = lines
+                guard let lines else { self.failed = track; return }
+                if self.order.count >= 8 { self.selections.removeValue(forKey: self.order.removeFirst()) }
+                self.order.append(track)
+                self.selections[track] = lines
             }
         }
+        // The island is a nonactivating panel. Wait until the native file
+        // chooser has started before requesting focus on the current Space.
+        DispatchQueue.main.async { [weak self, weak panel] in
+            guard let self, let panel, self.picker === panel else { return }
+            self.bringForward(panel)
+        }
+    }
+
+    private func bringForward(_ panel: NSOpenPanel) {
+        NSApp.activate()
+        if panel.isMiniaturized { panel.deminiaturize(nil) }
+        panel.makeKeyAndOrderFront(nil)
+        panel.orderFrontRegardless()
     }
 }
 
@@ -118,15 +148,25 @@ struct IslandLyrics: View {
 
     private func lyricFileButton(_ track: IslandLocalLyrics.Track, active: Bool) -> some View {
         let failed = local.failed == track
-        let label = active ? "已使用本地逐字歌词，点击恢复自动匹配"
+        let label = local.choosing ? "重新显示歌词文件选择窗口"
+            : local.reading ? "正在读取本地歌词"
+            : active ? "已使用本地逐字歌词，点击恢复自动匹配"
             : failed ? "未读到有效字词时间，点击重新选择增强 LRC 或明文 QRC"
             : "选择本地逐字歌词（增强 LRC 或明文 QRC）"
+        let title = local.choosing ? "选文件" : local.reading ? "读取中" : active ? "已导入" : failed ? "重选" : "导入"
+        let symbol = local.choosing ? "folder" : active ? "text.badge.checkmark" : failed ? "exclamationmark.triangle" : "text.badge.plus"
         return Button { local.toggle(for: track) } label: {
-            Image(systemName: active ? "text.badge.checkmark" : failed ? "exclamationmark.triangle" : "text.badge.plus")
-                .foregroundStyle(active ? Color.mint : failed ? .orange : .white.opacity(0.8))
-                .frame(width: 22, height: 22).contentShape(Rectangle())
+            HStack(spacing: 4) {
+                Image(systemName: symbol)
+                Text(title)
+            }
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(active || local.choosing ? Color.mint : failed ? .orange : .white)
+            .padding(.horizontal, 8).frame(minWidth: 60, minHeight: 24)
+            .background(.white.opacity(0.12), in: Capsule())
+            .contentShape(Rectangle())
         }
-        .fixedSize().disabled(local.choosing).help(label).accessibilityLabel(label)
+        .fixedSize().disabled(local.reading).help(label).accessibilityLabel(label)
     }
 
     private var playbackControls: some View {

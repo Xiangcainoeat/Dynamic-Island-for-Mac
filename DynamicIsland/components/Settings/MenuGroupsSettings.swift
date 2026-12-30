@@ -203,6 +203,29 @@ private struct MenuFoldSettings: View {
     @ObservedObject private var fold = MenuBarFold.shared
     @ObservedObject private var permission = AccessibilityPermissionStore.shared
 
+    private var autoHideDuration: some View {
+        let title = menuText(fold.twoLevels ? "一级自动收起" : "自动收起")
+        let seconds = Binding(get: { fold.autoHideSeconds },
+                              set: { fold.setAutoHideSeconds(min(600, max(1, $0))) })
+        return HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.body)
+                Text(menuText(fold.twoLevels
+                    ? "仅常用区自动收起。展开全部后保持显示。"
+                    : "点箭头展开图标后开始计时。"))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            TextField(title, value: seconds, format: .number.grouping(.never))
+                .labelsHidden().textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.trailing).monospacedDigit().frame(width: 48)
+                .accessibilityLabel(title + " (" + menuText("秒") + ")")
+            Text(menuText("秒")).foregroundStyle(.secondary)
+            Stepper(title, value: seconds, in: 1...600).labelsHidden()
+        }
+        .help("1–600 " + menuText("秒"))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             MenuSettingSwitch(menuText("折叠菜单栏图标"),
@@ -212,6 +235,7 @@ private struct MenuFoldSettings: View {
                     MenuSettingSwitch(menuText("二级折叠"),
                                       isOn:Binding(get:{ fold.twoLevels },set:{ fold.setTwoLevels($0) }))
                 }
+                autoHideDuration
                 if fold.twoLevels {
                     HStack(spacing: 9) {
                         Text(menuText("二级")).foregroundStyle(.secondary)

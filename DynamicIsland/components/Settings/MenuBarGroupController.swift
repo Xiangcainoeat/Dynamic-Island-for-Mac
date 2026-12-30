@@ -41,6 +41,15 @@ final class MenuBarGroupController: NSObject, NSMenuDelegate {
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
             events.addObserver(self, selector: #selector(runningChanged(_:)), name: name, object: nil)
         }
+        fold.groupPositions = { [weak self] in
+            guard let self else { return [:] }
+            var positions: [UUID: CGFloat] = [:]
+            for (id, item) in self.items where item.isVisible {
+                let rect = self.frame(id)
+                if !rect.isEmpty { positions[id] = rect.midX }
+            }
+            return positions
+        }
         fold.onFoldBoundary = { [weak self] layout in
             guard let self else { return }
             // Our groups share a bundle ID. Keep their individual membership
@@ -50,16 +59,17 @@ final class MenuBarGroupController: NSObject, NSMenuDelegate {
             let original = first
             let hidden = Set(self.items.keys.filter { id in
                 guard let layout else { return false }
-                let position = self.frame(id)
-                let displayed = !position.isEmpty && self.items[id]?.isVisible == true
-                if displayed && layout.learn, let line = layout.line {
-                    if position.midX > line && position.midX < layout.arrow { first.insert(id.uuidString) }
+                let position = layout.groupPositions[id]
+                if let x = position, layout.learn, let line = layout.line {
+                    if x > line && x < layout.arrow { first.insert(id.uuidString) }
                     else { first.remove(id.uuidString) }
                 }
                 if layout.stage == .all { return false }
+                if let x = position, x >= layout.arrow { return false }
                 if layout.stage == .priority && first.contains(id.uuidString) { return false }
-                return displayed ? position.midX < layout.arrow :
-                    self.foldedItems.contains(id) || self.last[id]?.visibility != .hide
+                // No frame means the window may be mid-reflow. Preserve its
+                // last fold decision rather than hiding a visible pinned group.
+                return position != nil || self.foldedItems.contains(id)
             })
             if first != original { UserDefaults.standard.set(first.sorted(),forKey:key) }
             guard hidden != self.foldedItems else { return }
@@ -97,6 +107,7 @@ final class MenuBarGroupController: NSObject, NSMenuDelegate {
         shortcutEnabled = false
         fold.stop()
         fold.onFoldBoundary = nil
+        fold.groupPositions = nil
         store.onUpdate = nil
         watchTask?.cancel()
         watchTask = nil

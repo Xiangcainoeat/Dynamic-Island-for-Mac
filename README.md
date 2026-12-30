@@ -6,13 +6,13 @@
 
 在 Mac 屏幕顶部查词、听发音、翻剪贴板、看天气，也能从同一个地方开始录屏。
 
-**[下载 Mac 安装包 · v1.3.9 · Apple 芯片](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.3.9/Dynamic-Island-for-Mac-1.3.9-arm64.dmg)**　[发布说明与校验文件](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.3.9)
+**[下载 Mac 安装包 · v1.3.17 · Apple 芯片](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.3.17/Dynamic-Island-for-Mac-1.3.17-arm64.dmg)**　[发布说明与校验文件](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.3.17)
 
 ![在杏花主题的灵动岛中点击 know，查看一行释义和英美发音](docs/screenshots/translation.png)
 
 </div>
 
-基于 **Atoll Local 1.3.9** 的独立二次开发版，上游为 [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll)。采用 SwiftUI 和 AppKit，界面为简体中文。适用于 Apple 芯片 Mac，要求 macOS 15 或更高版本。
+基于 **Atoll Local 1.3.17** 的独立二次开发版，上游为 [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll)。采用 SwiftUI 和 AppKit，界面为简体中文。适用于 Apple 芯片 Mac，要求 macOS 15 或更高版本。
 
 ## 下载安装
 
@@ -34,7 +34,9 @@
 
 打开「二级折叠」后，点箭头显示常用图标，点竖线展开全部。按住 ⌘ 将常用图标拖到竖线和箭头之间。竖线左侧的图标放在第二层，箭头右侧的图标常驻。再点箭头可直接收起两层。
 
-如果系统隐藏了常用区中的 ChatGPT Classic，应用会从本机安装的 Classic 读取菜单栏图标和菜单，临时补上入口。完全展开后仍用 Classic 的原生图标。
+常用区默认在 10 秒后收起。可在「设置 → 菜单栏分组 → 通用 → 一级自动收起」中设为 1 到 600 秒。拖动图标或使用 Classic 右键菜单时会等操作结束再收起。手动点竖线展开全部后保持显示。
+
+如果 macOS 隐藏了常用区或常驻区中的 ChatGPT Classic，应用会用本机安装的 Classic 图标保留入口。左键打开原生聊天栏，右键使用 Classic 自己的菜单。转交点击时其他图标可能短暂出现，操作结束后恢复分组。
 
 ### 图标微调
 
@@ -87,6 +89,7 @@ macOS 27 上，输入法图标跟随折叠箭头。按住 ⌘ 拖到箭头左侧
 | 功能 | 使用方式 |
 | --- | --- |
 | 音乐与歌词 | QQ 音乐播放卡片与歌词页均保留随机、单曲循环和列表循环。可微调歌词时间。只有逐行时间戳时，逐字进度为估算值。为当前歌曲导入带字词时间戳的增强 LRC 或明文 QRC，可按实际时间高亮。导入只在本次运行期间有效。 |
+| 用量 | 打开用量卡片或切换服务时才检查用量，每个服务最多每 10 分钟刷新一次。多个服务共用固定高度的卡片。 |
 | 日历 | 在月历中选择日期查看系统日程，授权完成或日程变化后刷新。 |
 | 卡片布局 | 天气、日历、音乐、系统监控、用量和截录屏使用紧凑布局。翻译与终端共用更高的操作区域。可在设置中选择显示哪些工具。 |
 | 主题 | 默认使用杏花背景，可切换内置主题，选择颜色或本地图片，分别调整压暗程度和透明度。 |

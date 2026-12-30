@@ -284,6 +284,19 @@ final class SystemTimerBridge {
         }
     }
 
+    func stopLogObserverOnExit() {
+        // The singleton may outlive applicationWillTerminate. Signal its child
+        // on the owning queue without waiting indefinitely on an AX request.
+        let sent = DispatchSemaphore(value: 0)
+        queue.async { [self] in
+            logRestartWorkItem?.cancel()
+            logProcess?.terminationHandler = nil
+            if let process = logProcess, process.isRunning { process.terminate() }
+            sent.signal()
+        }
+        _ = sent.wait(timeout: .now() + .milliseconds(200))
+    }
+
     private func stopLogStream() {
         logRestartWorkItem?.cancel()
         logRestartWorkItem = nil

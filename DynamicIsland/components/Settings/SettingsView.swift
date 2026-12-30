@@ -7326,7 +7326,7 @@ struct StatsSettings: View {
                 } header: {
                     Text("大模型服务商")
                 } footer: {
-                    Text("选择要在“用量”标签页显示的服务商。")
+                    Text("仅在打开“用量”或切换到某个服务商时读取其用量。每个服务商 10 分钟内最多刷新一次，不在后台定时刷新。")
                         .multilineTextAlignment(.trailing)
                         .foregroundStyle(.secondary)
                         .font(.caption)

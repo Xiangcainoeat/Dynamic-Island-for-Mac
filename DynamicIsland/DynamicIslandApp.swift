@@ -243,6 +243,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     func applicationWillTerminate(_ notification: Notification) {
         MenuBarGroupController.shared.stop()
+        MemoryUsageMonitor.shared.stopMonitoring()
+        bluetoothAudioManager.stopLogObserverOnExit()
+        systemTimerBridge.stopLogObserverOnExit()
         let userInfo: [String: Any] = [
             AtollDistributedNotifications.UserInfoKey.sourcePID: NSNumber(value: ProcessInfo.processInfo.processIdentifier)
         ]

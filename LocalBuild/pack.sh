@@ -38,9 +38,12 @@ cp "$src/../LICENSE" "$src/../NOTICE" "$src/../TRADEMARKS" "$src/../COPYRIGHT_AS
 python3 - "$original/Contents/Info.plist" "$target/Info.plist" "$src/Info.plist" <<'PY'
 import plistlib,sys
 p=plistlib.load(open(sys.argv[1],'rb'))
+# The donor app can enable Metal frame debugging, which starts GPU Tools
+# and can prompt for developer authorization on every ordinary launch.
+p.pop('MetalCaptureEnabled', None)
 for k in list(p):
  if k.startswith(('DT','BuildMachine','SU','UTImported')):del p[k]
-p.update(CFBundleIdentifier='io.github.xiangcainoeat.DynamicIslandForMac',CFBundleName='Dynamic Island for Mac',CFBundleDisplayName='灵动岛 for Mac',CFBundleExecutable='AtollLocal',CFBundleShortVersionString='1.3.9',CFBundleVersion='27',CFBundleDevelopmentRegion='zh-Hans',LSMinimumSystemVersion='15.0')
+p.update(CFBundleIdentifier='io.github.xiangcainoeat.DynamicIslandForMac',CFBundleName='Dynamic Island for Mac',CFBundleDisplayName='灵动岛 for Mac',CFBundleExecutable='AtollLocal',CFBundleShortVersionString='1.3.17',CFBundleVersion='35',CFBundleDevelopmentRegion='zh-Hans',LSMinimumSystemVersion='15.0')
 source=plistlib.load(open(sys.argv[3],'rb'))
 for name, value in source.items():
  if name.endswith('UsageDescription'): p[name]=value

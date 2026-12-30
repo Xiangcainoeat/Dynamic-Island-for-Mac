@@ -6,13 +6,13 @@
 
 Look up a word, listen to its pronunciation, revisit your clipboard or start a screen recording from the top of your Mac display.
 
-**[Download DMG · v1.3.9 · Apple silicon](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.3.9/Dynamic-Island-for-Mac-1.3.9-arm64.dmg)** · [Release notes and checksum](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.3.9)
+**[Download DMG · v1.3.17 · Apple silicon](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/download/v1.3.17/Dynamic-Island-for-Mac-1.3.17-arm64.dmg)** · [Release notes and checksum](https://github.com/Xiangcainoeat/Dynamic-Island-for-Mac/releases/tag/v1.3.17)
 
 ![Clicking “know” reveals a definition and two pronunciation buttons in the blossom theme](docs/screenshots/translation.png)
 
 </div>
 
-An independent derivative of **Atoll Local 1.3.9**, built on [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll) with SwiftUI and AppKit. The app interface is in Simplified Chinese. It targets Apple silicon Macs running macOS 15 or later.
+An independent derivative of **Atoll Local 1.3.17**, built on [Atoll-Labs/Atoll](https://github.com/Atoll-Labs/Atoll) with SwiftUI and AppKit. The app interface is in Simplified Chinese. It targets Apple silicon Macs running macOS 15 or later.
 
 ## Install
 
@@ -34,7 +34,9 @@ Open **Settings → Menu Bar Groups → General** to enable groups in the system
 
 Click the arrow to show favorite icons. Click the divider to show everything, then Command-drag favorites between the divider and the arrow. Icons to the left of the divider belong to the second level. Icons to the right of the arrow stay visible. Click the arrow again to collapse both levels.
 
-If macOS hides ChatGPT Classic from the favorites section, a temporary entry uses the menu bar icon and menu from the local Classic installation. Expanding both levels restores the native item.
+Favorites collapse after 10 seconds by default. Set the delay to 1–600 seconds in Settings → Menu Bar Groups → General. Folding waits for an icon drag or the Classic context menu to finish. Choosing Show All keeps both levels open.
+
+If macOS hides a favorite or pinned ChatGPT Classic icon, a temporary entry uses the icon from the installed copy of Classic. Click to open the native chat bar or right-click for Classic’s own menu. Other icons may briefly appear while macOS handles the click. The previous grouping returns afterward.
 
 ### Fine-tune an icon
 
@@ -87,6 +89,7 @@ Place search uses Apple Maps and geocoding with an Open-Meteo fallback. The ad h
 | Feature | What changed |
 | --- | --- |
 | QQ Music | Player and lyrics views retain shuffle, repeat one and repeat all. Adjust lyric timing in the card. Character timing is approximate when the provider supplies line timestamps only. Import an enhanced LRC or plain-text QRC file with word timestamps to follow the current track word by word. The import lasts for the current session. |
+| Usage | Opening the card or switching providers checks usage at most once every 10 minutes per provider. The card keeps the same height across providers. |
 | Calendar | Select a day to see events. The calendar refreshes after authorization and when events change. |
 | Layout | Compact panels for music, weather, calendar, monitoring, model usage and capture. Translation and Terminal share a taller layout. Choose which tools are visible. |
 | Themes | Start with the blossom artwork, choose a preset, pick a color or load an image. Adjust dimming and opacity separately. |

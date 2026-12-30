@@ -2043,6 +2043,10 @@ class BluetoothAudioManager: ObservableObject {
     
     // MARK: - Cleanup
     
+    func stopLogObserverOnExit() {
+        listeningModeLogObserver.stop()
+    }
+
     private func cleanup() {
         print("🎧 [BluetoothAudioManager] Cleaning up observers...")
         
@@ -2121,7 +2125,10 @@ private final class AirPodsListeningModeLogObserver {
     }
 
     func stop() {
-        process?.terminate()
+        if let process {
+            (process.standardOutput as? Pipe)?.fileHandleForReading.readabilityHandler = nil
+            if process.isRunning { process.terminate() }
+        }
         process = nil
     }
 
